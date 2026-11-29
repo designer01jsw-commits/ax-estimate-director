@@ -51,6 +51,17 @@ from auditor.diagnostics import (
 from auditor.vision_ui import render_vision_estimator_ui
 from auditor.learning_ui import render_learning_studio_ui
 from auditor.ai_cost_ui import render_ai_cost_analyzer_ui
+from auditor.ax_agent_ui import (
+    render_main_home_upload_hero,
+    render_ax_workflow_guidance_banner,
+    render_ax_upload_page,
+    render_ax_analyze_page,
+    render_ax_compare_page,
+    render_ax_review_page,
+    render_ax_report_page,
+    render_ax_benchmark_db_page,
+    render_ax_history_page,
+)
 from auditor.auth_ui import enforce_authentication_gate
 from auditor.mogam_theme import (
     clean_html,
@@ -169,8 +180,36 @@ def main():
     # 1. 상단 공통 헤더 (브랜드 로고, 주요 메뉴, 계정 및 보조 메뉴 - 클릭 시 해당 기능 페이지로 즉시 이동)
     render_top_portal_header(user=curr_user, active_section=active_sec)
 
-    # 전용 독립 기능 페이지 라우팅 (메인페이지에서 기능 제목/카드 클릭 시 즉시 해당 기능 화면 표시)
-    if active_page == "PUBLIC_BENCHMARKS":
+    # AX Agent 2.0 8대 메인 메뉴 및 전용 독립 기능 페이지 라우팅
+    if active_page == "AX_UPLOAD":
+        render_ax_upload_page()
+        render_mogam_footer()
+        return
+    elif active_page == "AX_ANALYZE":
+        render_ax_analyze_page()
+        render_mogam_footer()
+        return
+    elif active_page == "AX_COMPARE":
+        render_ax_compare_page()
+        render_mogam_footer()
+        return
+    elif active_page == "AX_REVIEW":
+        render_ax_review_page()
+        render_mogam_footer()
+        return
+    elif active_page == "AX_REPORT":
+        render_ax_report_page()
+        render_mogam_footer()
+        return
+    elif active_page == "AX_BENCHMARK_DB":
+        render_ax_benchmark_db_page()
+        render_mogam_footer()
+        return
+    elif active_page == "AX_HISTORY":
+        render_ax_history_page()
+        render_mogam_footer()
+        return
+    elif active_page == "PUBLIC_BENCHMARKS":
         render_public_benchmarks_detail_page()
         render_mogam_footer()
         return
@@ -477,6 +516,10 @@ def main():
     # 메인 포털 홈 화면 (active_page == "HOME"일 때 항상 메인 포털 홈 렌더링)
     active_page = st.session_state.get("active_feature_page", "HOME")
     if active_page == "HOME":
+        # [핵심 UX 변경] 메인 접속 즉시 견적서 업로드 유도 영역 + AI 업무 안내 배너
+        render_main_home_upload_hero(key_prefix="authed_home_hero")
+        render_ax_workflow_guidance_banner("AX_HOME", key_suffix="authed_home")
+
         b_budget_str = f"₩{selected_proj['total_budget']/1e8:.1f}억 확정" if (selected_proj and selected_proj.get("total_budget")) else selected_proj.get("name", "공인 기준가이드")[:12]
         render_hero_status_section(
             is_authenticated=True,

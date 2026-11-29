@@ -15,10 +15,17 @@ ASSETS_DIR = Path(__file__).resolve().parent.parent / "static" / "mogam"
 FALLBACK_ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets" / "mogam"
 
 
-# 12대 기능 페이지 라우팅 코드 정의 (icon, title 구조화)
+# 19대 통합 기능 페이지 라우팅 코드 정의 (AX Agent 2.0 8대 메뉴 + 기존 12대 전문 감리 기능 100% 통합)
 FEATURE_PAGES: Dict[str, Dict[str, str]] = {
-    "HOME": {"icon": "🏠", "title": "메인 포털 홈"},
-    "AUDIT_CROSS": {"icon": "🎯", "title": "7대 공종 양식초월 분해 & 모의견적서 적정성 진단"},
+    "HOME": {"icon": "🏠", "title": "1. AI 견적감독 홈"},
+    "AX_UPLOAD": {"icon": "📤", "title": "2. 견적서 업로드 및 데이터 자동 인식 (STEP 01)"},
+    "AX_ANALYZE": {"icon": "🧩", "title": "3. AI 견적서 10대 비용 분해 & 1식 세부분해 (STEP 02)"},
+    "AX_COMPARE": {"icon": "⚖️", "title": "4. 공공기관 및 공인 단가 자료 비교 (STEP 03)"},
+    "AX_REVIEW": {"icon": "🚦", "title": "5. AI 견적 적정성 5대 기준 검토 (STEP 04)"},
+    "AX_REPORT": {"icon": "📑", "title": "6. 최종 검토 보고서 — PDF & Excel (STEP 05)"},
+    "AX_BENCHMARK_DB": {"icon": "🏛️", "title": "7. 기준 데이터 관리 (공공단가 DB 등록·버전관리)"},
+    "AX_HISTORY": {"icon": "🗂️", "title": "8. 프로젝트별 분석 이력 및 버전 비교 (STEP 08)"},
+    "AUDIT_CROSS": {"icon": "🎯", "title": "7대 공종 양식초월 분해 & 기준대조 적정성 진단"},
     "AUDIT_DIAGNOSTICS": {"icon": "🏛️", "title": "견적감독관 종합진단실 & 과다청구 공문 진단서"},
     "AUDIT_TRAFFIC": {"icon": "🚦", "title": "3단계 신호등(🟢·🟡·🔴) 감리 리포트"},
     "AUDIT_DECOMPOSE": {"icon": "📊", "title": "제작비 수량·단가 효과 요인별 정밀 분해"},
@@ -947,12 +954,14 @@ def render_top_portal_header(
         """
 
     curr_page = st.session_state.get("active_feature_page", "HOME")
-    c_home = "nice-nav-item active" if curr_page == "HOME" else "nice-nav-item"
-    c_audit = "nice-nav-item active" if curr_page.startswith("AUDIT_") else "nice-nav-item"
-    c_vision = "nice-nav-item active" if curr_page.startswith("VISION_") else "nice-nav-item"
-    c_learn = "nice-nav-item active" if curr_page == "LEARNING_STUDIO" else "nice-nav-item"
-    c_aicost = "nice-nav-item active" if curr_page == "AI_COST_ANALYZER" else "nice-nav-item"
-    c_bench = "nice-nav-item active" if curr_page == "PUBLIC_BENCHMARKS" else "nice-nav-item"
+    c_m1 = "nice-nav-item active" if curr_page == "HOME" else "nice-nav-item"
+    c_m2 = "nice-nav-item active" if curr_page == "AX_UPLOAD" else "nice-nav-item"
+    c_m3 = "nice-nav-item active" if curr_page == "AX_ANALYZE" else "nice-nav-item"
+    c_m4 = "nice-nav-item active" if curr_page == "AX_COMPARE" else "nice-nav-item"
+    c_m5 = "nice-nav-item active" if curr_page == "AX_REVIEW" else "nice-nav-item"
+    c_m6 = "nice-nav-item active" if curr_page == "AX_REPORT" else "nice-nav-item"
+    c_m7 = "nice-nav-item active" if curr_page in ("AX_BENCHMARK_DB", "PUBLIC_BENCHMARKS") else "nice-nav-item"
+    c_m8 = "nice-nav-item active" if curr_page == "AX_HISTORY" else "nice-nav-item"
 
     html = f"""
     <header class="nice-header-wrap">
@@ -960,22 +969,24 @@ def render_top_portal_header(
             {util_html}
         </div>
         <div class="nice-gnb-row">
-            <div class="nice-logo-box" data-nav-btn="메인 포털 홈">
+            <div class="nice-logo-box" data-nav-btn="AI 견적감독 홈">
                 <span class="nice-logo-badge">CHEIL</span>
                 <span class="nice-logo-text">지키미</span>
-                <span class="nice-logo-sub">AI 견적감독관</span>
+                <span class="nice-logo-sub">AI 견적감독관 2.0</span>
             </div>
-            <nav class="nice-nav-menu" aria-label="주요 서비스 메뉴">
-                <span class="{c_home}" data-nav-btn="메인 포털 홈">메인 홈</span>
-                <span class="{c_audit}" data-nav-btn="7대 공종 분해 진단">정밀 견적감리</span>
-                <span class="{c_vision}" data-nav-btn="비전 AI 예상견적">비전 AI 예상견적</span>
-                <span class="{c_learn}" data-nav-btn="과거 실적 DB 학습">실적 DB 자산화</span>
-                <span class="{c_aicost}" data-nav-btn="AI 시간·비용 비교">AI 시간·비용 비교</span>
-                <span class="{c_bench}" data-nav-btn="6대 공인단가 기준">6대 공인기준</span>
+            <nav class="nice-nav-menu" aria-label="8대 주요 서비스 메뉴">
+                <span class="{c_m1}" data-nav-btn="AI 견적감독 홈">1. AI 견적감독 홈</span>
+                <span class="{c_m2}" data-nav-btn="견적서 업로드">2. 견적서 업로드</span>
+                <span class="{c_m3}" data-nav-btn="견적서 분석">3. 견적서 분석</span>
+                <span class="{c_m4}" data-nav-btn="단가 비교">4. 단가 비교</span>
+                <span class="{c_m5}" data-nav-btn="적정성 검토">5. 적정성 검토</span>
+                <span class="{c_m6}" data-nav-btn="최종 검토 보고서">6. 최종 검토 보고서</span>
+                <span class="{c_m7}" data-nav-btn="기준 데이터 관리">7. 기준 데이터 관리</span>
+                <span class="{c_m8}" data-nav-btn="분석 이력">8. 분석 이력</span>
             </nav>
             <div class="nice-menu-right">
-                <span class="nice-allmenu-pill" data-nav-btn="종합진단실 열기">
-                    <span>{'전체기능 ☰' if is_authed else '보안인증 게이트 🔒'}</span>
+                <span class="nice-allmenu-pill" data-nav-btn="종합진단실">
+                    <span>{'전문감리 ☰' if is_authed else '보안인증 🔒'}</span>
                     <span style="color: #0066FF; font-weight: 900;">🔍</span>
                 </span>
             </div>
@@ -984,27 +995,45 @@ def render_top_portal_header(
     """
     st.markdown(clean_html(html), unsafe_allow_html=True)
 
-    # 상단 GNB 바로 아래에 클릭 가능한 빠른 메뉴 탭 버튼 바를 항상 제공
-    if True:
-        g1, g2, g3, g4, g5, g6 = st.columns(6)
-        with g1:
-            if st.button("🏠 메인 포털 홈", use_container_width=True, type="primary" if curr_page == "HOME" else "secondary", key="gnb_btn_home"):
-                navigate_to_feature("HOME", auto_load_mock=False)
-        with g2:
-            if st.button("🎯 7대 공종 분해 진단", use_container_width=True, type="primary" if curr_page == "AUDIT_CROSS" else "secondary", key="gnb_btn_cross"):
-                navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
-        with g3:
-            if st.button("🏛️ 종합진단실 열기", use_container_width=True, type="primary" if curr_page == "AUDIT_DIAGNOSTICS" else "secondary", key="gnb_btn_diag"):
-                navigate_to_feature("AUDIT_DIAGNOSTICS", auto_load_mock=True)
-        with g4:
-            if st.button("📷 비전 AI 예상견적", use_container_width=True, type="primary" if curr_page == "VISION_ESTIMATOR" else "secondary", key="gnb_btn_vision"):
-                navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
-        with g5:
-            if st.button("⏱️ AI 시간·비용 비교", use_container_width=True, type="primary" if curr_page == "AI_COST_ANALYZER" else "secondary", key="gnb_btn_aicost"):
-                navigate_to_feature("AI_COST_ANALYZER", auto_load_mock=False)
-        with g6:
-            if st.button("🏛️ 6대 공인단가 기준", use_container_width=True, type="primary" if curr_page == "PUBLIC_BENCHMARKS" else "secondary", key="gnb_btn_bench"):
-                navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
+    # STEP 06: 8대 메인 메뉴 버튼 바 (모든 페이지에서 독립 작동 및 현재 분석 데이터 100% 공유)
+    m_cols = st.columns(8)
+    menu_8_defs = [
+        ("HOME", "🏠 1.견적감독 홈", "gnb_btn_home"),
+        ("AX_UPLOAD", "📤 2.견적서 업로드", "gnb_btn_ax_upload"),
+        ("AX_ANALYZE", "🧩 3.견적서 분석", "gnb_btn_ax_analyze"),
+        ("AX_COMPARE", "⚖️ 4.단가 비교", "gnb_btn_ax_compare"),
+        ("AX_REVIEW", "🚦 5.적정성 검토", "gnb_btn_ax_review"),
+        ("AX_REPORT", "📑 6.최종 보고서", "gnb_btn_ax_report"),
+        ("AX_BENCHMARK_DB", "🏛️ 7.기준 데이터", "gnb_btn_ax_db"),
+        ("AX_HISTORY", "🗂️ 8.분석 이력", "gnb_btn_ax_history"),
+    ]
+    for idx, (p_code, p_lbl, p_key) in enumerate(menu_8_defs):
+        with m_cols[idx]:
+            if st.button(
+                p_lbl,
+                use_container_width=True,
+                type="primary" if curr_page == p_code else "secondary",
+                key=p_key,
+            ):
+                navigate_to_feature(p_code, auto_load_mock=(p_code != "HOME"))
+
+    # 기존 특화 기능 빠른 접근 서브 바 (1:1 기준대조 감리 · 비전 AI · AI 시간/비용 비교 · 실적 학습 · 6대 공인기준)
+    s1, s2, s3, s4, s5 = st.columns(5)
+    with s1:
+        if st.button("🎯 1:1 기준대조 공종진단", use_container_width=True, type="primary" if curr_page == "AUDIT_CROSS" else "secondary", key="gnb_btn_cross"):
+            navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
+    with s2:
+        if st.button("🏛️ 감독관 종합진단실 열기", use_container_width=True, type="primary" if curr_page == "AUDIT_DIAGNOSTICS" else "secondary", key="gnb_btn_diag"):
+            navigate_to_feature("AUDIT_DIAGNOSTICS", auto_load_mock=True)
+    with s3:
+        if st.button("📷 비전 AI 예상견적", use_container_width=True, type="primary" if curr_page == "VISION_ESTIMATOR" else "secondary", key="gnb_btn_vision"):
+            navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
+    with s4:
+        if st.button("⏱️ AI 시간·비용 비교", use_container_width=True, type="primary" if curr_page == "AI_COST_ANALYZER" else "secondary", key="gnb_btn_aicost"):
+            navigate_to_feature("AI_COST_ANALYZER", auto_load_mock=False)
+    with s5:
+        if st.button("🏛️ 6대 공인단가 기준", use_container_width=True, type="primary" if curr_page == "PUBLIC_BENCHMARKS" else "secondary", key="gnb_btn_bench"):
+            navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
 
 
 def render_hero_status_section(

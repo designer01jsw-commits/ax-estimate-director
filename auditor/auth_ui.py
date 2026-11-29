@@ -319,8 +319,12 @@ def enforce_authentication_gate() -> bool:
         unsafe_allow_html=True,
     )
 
-    # [1. 상단] 브랜드 로고, 주요 메뉴, 계정 및 보조 메뉴
+    # [1. 상단] 브랜드 로고, 8대 주요 메뉴, 계정 및 보조 메뉴
     render_top_portal_header(admin_email=ADMIN_EMAIL, user=None, active_section="audit")
+
+    # [1-2. 핵심 UX: 메인 접속 즉시 견적서 업로드 영역 + 최근 분석 이력]
+    from auditor.ax_agent_ui import render_main_home_upload_hero
+    render_main_home_upload_hero(key_prefix="landing_hero")
 
     # [2. 본문 상단] 현재 서비스에서 가장 중요한 정보(3열 진단 카드 & 2단 상태 요약)
     render_hero_status_section(is_authenticated=False)
