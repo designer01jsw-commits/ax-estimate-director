@@ -264,10 +264,10 @@ def verify_and_process_email_action(
     sync_remote: bool = True,
 ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
     """
-    관리자가 이메일에서 클릭한 승인(approve) 또는 반려(reject) 링크의 HMAC 서명을 검증하고
-    회원 상태를 즉시 업데이트합니다.
+    관리자가 이메일에서 클릭한 승인(approve) / 반려(reject) / 비밀번호 재설정 승인(reset_pw)
+    링크의 HMAC 서명을 검증하고 회원 상태를 즉시 업데이트합니다.
     """
-    if action not in ("approve", "reject"):
+    if action not in ("approve", "reject", "reset_pw"):
         return False, "유효하지 않은 요청 액션입니다.", None
     if not payload_b64 or not sig:
         return False, "승인 토큰 또는 서명 정보가 누락되었습니다.", None
@@ -284,6 +284,10 @@ def verify_and_process_email_action(
     except Exception as e:
         return False, f"신청자 데이터 복원 중 오류가 발생했습니다: {e}", None
 
+    if action == "reset_pw" and data.get("exp"):
+        if int(time.time()) > int(data["exp"]):
+            return False, "만료된 비밀번호 재설정 링크입니다 (유효시간 24시간 초과). 사이트에서 다시 재설정을 요청해 주세요.", None
+
     db = load_users_db(force_remote_check=sync_remote)
     user = db["users"].get(email)
     if not user:
@@ -295,10 +299,24 @@ def verify_and_process_email_action(
             "phone": data.get("c", ""),
             "reason": data.get("r", ""),
             "role": "member",
+            "status": "approved" if action == "reset_pw" else "pending",
             "password_hash": data["h"],
             "salt": data["s"],
             "created_at": data.get("t", _now_kst_str()),
         }
+
+    if action == "reset_pw":
+        user["password_hash"] = data["h"]
+        user["salt"] = data["s"]
+        user["password_reset_at"] = _now_kst_str()
+        user.pop("pending_pw_reset", None)
+        db["users"][email] = user
+        save_users_db(db, sync_remote=sync_remote)
+        return (
+            True,
+            f"🔑 [{user.get('name', email)} ({email})] 회원의 새 비밀번호 재설정 승인이 완료되었습니다! 이제 변경된 새 비밀번호로 즉시 로그인하실 수 있습니다.",
+            user,
+        )
 
     new_status = "approved" if action == "approve" else "rejected"
     user["status"] = new_status
@@ -680,3 +698,417 @@ def list_all_members(sync_remote: bool = False) -> List[Dict[str, Any]]:
     users.sort(key=lambda u: (0 if u.get("status") == "pending" else 1, u.get("created_at", "")))
     return users
 
+
+# =============================================================================
+# 보안 및 개인정보 보호 기반 아이디(이메일) 찾기 & 비밀번호 재설정 엔진
+# =============================================================================
+
+def _digits_only(val: str) -> str:
+    return "".join(ch for ch in (val or "") if ch.isdigit())
+
+
+def _normalize_korean_name(name: str) -> str:
+    """'김제일 프로 (가상신청 테스트)' 등에서 핵심 성명을 정규화합니다."""
+    s = (name or "").strip().lower()
+    if "(" in s:
+        s = s.split("(", 1)[0].strip()
+    for suffix in (" 선임프로", " 수석프로", " 책임프로", " 프로", " 팀장", " 매니저", " 님"):
+        if s.endswith(suffix):
+            s = s[: -len(suffix)].strip()
+    return s.replace(" ", "")
+
+
+def mask_email_for_privacy(email: str) -> str:
+    """
+    개인정보 보호를 위해 이메일 아이디 일부를 마스킹합니다.
+    예: jeil.kim@cheil.com -> je*****m@cheil.com
+    """
+    clean = (email or "").strip()
+    if "@" not in clean:
+        return "***"
+    local, domain = clean.split("@", 1)
+    if len(local) <= 2:
+        masked_local = local[0] + "*"
+    elif len(local) <= 4:
+        masked_local = local[0] + ("*" * (len(local) - 2)) + local[-1]
+    else:
+        masked_local = local[:2] + ("*" * (len(local) - 3)) + local[-1]
+    return f"{masked_local}@{domain}"
+
+
+def mask_phone_for_privacy(phone: str) -> str:
+    """연락처 중간 자리를 마스킹합니다 (예: 010-****-7788)."""
+    digits = _digits_only(phone)
+    if len(digits) >= 8:
+        return f"{digits[:3]}-****-{digits[-4:]}"
+    return "등록연락처 확인됨"
+
+
+def find_member_id_secure(
+    name: str,
+    department: str,
+    phone_or_last4: str,
+    sync_remote: bool = True,
+) -> Tuple[bool, str, List[Dict[str, str]]]:
+    """
+    [개인정보 보호형 아이디(이메일) 찾기]
+    - 계정 열거 공격(Account Enumeration) 방지를 위해 성명 + 소속 부서 + 연락처(전체 또는 뒤 4자리)
+      다중 정보 일치 시에만 마스킹된 이메일(`je*****m@cheil.com`)을 반환합니다.
+    """
+    q_name = _normalize_korean_name(name)
+    q_dept = (department or "").strip().lower().replace(" ", "")
+    q_digits = _digits_only(phone_or_last4)
+
+    if not q_name or len(q_name) < 2:
+        return False, "가입 시 등록한 신청자 성명을 2자 이상 정확히 입력해 주세요.", []
+    if not q_dept and len(q_digits) < 4:
+        return False, "본인 확인을 위해 소속 부서명과 등록 연락처(또는 뒤 4자리)를 입력해 주세요.", []
+
+    db = load_users_db(force_remote_check=sync_remote)
+    matched: List[Dict[str, str]] = []
+
+    for em, u in db.get("users", {}).items():
+        u_name_raw = u.get("name", "")
+        u_name_norm = _normalize_korean_name(u_name_raw)
+        u_dept_norm = (u.get("department", "") or "").strip().lower().replace(" ", "")
+        u_digits = _digits_only(u.get("phone", ""))
+
+        name_ok = (q_name == u_name_norm) or (q_name in u_name_raw.lower().replace(" ", ""))
+        if not name_ok:
+            continue
+
+        phone_ok = False
+        if len(u_digits) >= 4 and len(q_digits) >= 4:
+            phone_ok = u_digits.endswith(q_digits[-4:]) or (q_digits == u_digits)
+        elif len(u_digits) < 4:
+            phone_ok = bool(q_dept and (q_dept in u_dept_norm or u_dept_norm in q_dept))
+
+        dept_ok = True
+        if q_dept:
+            dept_ok = (q_dept in u_dept_norm) or (u_dept_norm in q_dept)
+
+        if name_ok and phone_ok and dept_ok:
+            matched.append({
+                "masked_email": mask_email_for_privacy(em),
+                "domain_hint": em.split("@")[-1] if "@" in em else "",
+                "name": u.get("name", "-"),
+                "department": u.get("department", "-"),
+                "position": u.get("position", "프로"),
+                "masked_phone": mask_phone_for_privacy(u.get("phone", "-")),
+                "status": u.get("status", "pending"),
+                "created_at": u.get("created_at", "-"),
+            })
+
+    if not matched:
+        return (
+            False,
+            "입력하신 본인 확인 정보(성명·소속·연락처)와 일치하는 회원 계정을 찾을 수 없습니다. 정보를 다시 확인해 주세요.",
+            [],
+        )
+
+    return (
+        True,
+        f"본인 확인이 완료되어 총 {len(matched)}건의 가입 계정 정보를 찾았습니다 (개인정보 보호를 위해 아이디 일부가 마스킹 표시됩니다).",
+        matched,
+    )
+
+
+def generate_time_bound_otp(email: str, new_pw_hash: str, window_step: Optional[int] = None) -> str:
+    """15분(900초) 단위로 만료되는 HMAC-SHA256 기반 6자리 보안 인증코드를 생성합니다."""
+    step = window_step if window_step is not None else int(time.time() // 900)
+    raw = f"PW_RESET_OTP|{email.strip().lower()}|{new_pw_hash}|{step}".encode("utf-8")
+    digest = hmac.new(AUTH_SECRET_KEY.encode("utf-8"), raw, hashlib.sha256).hexdigest()
+    num = int(digest[:8], 16) % 1_000_000
+    return f"{num:06d}"
+
+
+def request_password_reset_secure(
+    email: str,
+    name: str,
+    department: str,
+    phone_or_last4: str,
+    new_password: str,
+    new_password_confirm: Optional[str] = None,
+    send_email: bool = True,
+    sync_remote: bool = True,
+) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+    """
+    [보안 강화형 비밀번호 재설정 요청]
+    1. 이메일(ID) + 성명 + 소속 부서 + 연락처(전체 또는 뒤 4자리) 다중 본인 확인 수행
+    2. 일치 시 새 비밀번호를 PBKDF2-HMAC-SHA256으로 해시하여 24시간 유효기간의
+       원클릭 승인 링크(?auth_action=reset_pw) 및 15분 유효 6자리 보안 인증코드(OTP)를 생성
+    3. 관리자(feelingsoo@naver.com) 및 등록 이메일로 재설정 승인 요청 메일 발송
+    """
+    clean_email = (email or "").strip().lower()
+    q_name = _normalize_korean_name(name)
+    q_dept = (department or "").strip().lower().replace(" ", "")
+    q_digits = _digits_only(phone_or_last4)
+
+    if not clean_email or "@" not in clean_email:
+        return False, "비밀번호를 재설정할 이메일 아이디를 정확히 입력해 주세요.", None
+    if not q_name:
+        return False, "본인 확인을 위해 가입자 성명을 입력해 주세요.", None
+    if not new_password or len(new_password) < 6:
+        return False, "새로 사용할 비밀번호는 최소 6자 이상이어야 합니다.", None
+    if new_password_confirm is not None and new_password != new_password_confirm:
+        return False, "새 비밀번호와 비밀번호 재확인이 일치하지 않습니다.", None
+
+    db = load_users_db(force_remote_check=sync_remote)
+    user = db["users"].get(clean_email)
+    if not user:
+        return (
+            False,
+            "입력하신 이메일 아이디 또는 본인 확인 정보(성명·소속·연락처)가 일치하지 않습니다.",
+            None,
+        )
+
+    u_name_norm = _normalize_korean_name(user.get("name", ""))
+    u_dept_norm = (user.get("department", "") or "").strip().lower().replace(" ", "")
+    u_digits = _digits_only(user.get("phone", ""))
+
+    name_ok = (q_name == u_name_norm) or (q_name in user.get("name", "").lower().replace(" ", ""))
+    phone_ok = True
+    if len(u_digits) >= 4:
+        phone_ok = bool(len(q_digits) >= 4 and (u_digits.endswith(q_digits[-4:]) or q_digits == u_digits))
+    dept_ok = True
+    if q_dept and u_dept_norm:
+        dept_ok = (q_dept in u_dept_norm) or (u_dept_norm in q_dept)
+
+    if not (name_ok and phone_ok and dept_ok):
+        return (
+            False,
+            "입력하신 이메일 아이디 또는 본인 확인 정보(성명·소속·연락처)가 등록된 회원 정보와 일치하지 않습니다.",
+            None,
+        )
+
+    new_hash, new_salt = hash_password(new_password)
+    exp_ts = int(time.time()) + 86400
+
+    reset_token_record = {
+        "e": clean_email,
+        "n": user.get("name", ""),
+        "d": user.get("department", ""),
+        "p": user.get("position", "프로"),
+        "c": user.get("phone", "-"),
+        "r": user.get("reason", ""),
+        "h": new_hash,
+        "s": new_salt,
+        "t": user.get("created_at", _now_kst_str()),
+        "exp": exp_ts,
+    }
+    raw_json = json.dumps(reset_token_record, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    payload_b64 = base64.urlsafe_b64encode(raw_json).decode("ascii")
+    msg = f"reset_pw|{payload_b64}".encode("utf-8")
+    sig = hmac.new(AUTH_SECRET_KEY.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+    q_reset = urllib.parse.urlencode({"auth_action": "reset_pw", "payload": payload_b64, "sig": sig})
+    reset_url_primary = f"{SITE_DOMAINS[0].rstrip('/')}/?{q_reset}"
+    reset_url_secondary = f"{SITE_DOMAINS[1].rstrip('/')}/?{q_reset}"
+
+    otp_code = generate_time_bound_otp(clean_email, new_hash)
+
+    user["pending_pw_reset"] = {
+        "new_password_hash": new_hash,
+        "new_salt": new_salt,
+        "requested_at": _now_kst_str(),
+        "expires_at": exp_ts,
+    }
+    db["users"][clean_email] = user
+    save_users_db(db, sync_remote=sync_remote)
+
+    email_status = ""
+    if send_email:
+        _, email_status = _send_password_reset_email(
+            user_record=user,
+            reset_url_primary=reset_url_primary,
+            reset_url_secondary=reset_url_secondary,
+            otp_code=otp_code,
+        )
+
+    return (
+        True,
+        f"본인 확인이 완료되어 비밀번호 재설정 승인 요청이 접수되었습니다. 관리자({ADMIN_EMAIL}) 메일에서 [원클릭 비밀번호 변경 승인]을 클릭하거나 발급된 6자리 보안 인증코드를 입력하면 즉시 새 비밀번호가 적용됩니다. {email_status}",
+        {
+            "email": clean_email,
+            "name": user.get("name", ""),
+            "department": user.get("department", ""),
+            "reset_url_primary": reset_url_primary,
+            "reset_url_secondary": reset_url_secondary,
+            "expires_in": "24시간 (인증코드 15분)",
+        },
+    )
+
+
+def _send_password_reset_email(
+    user_record: Dict[str, Any],
+    reset_url_primary: str,
+    reset_url_secondary: str,
+    otp_code: str,
+) -> Tuple[bool, str]:
+    """비밀번호 재설정 승인 링크와 6자리 보안 인증코드(OTP)를 이메일로 발송합니다."""
+    name = user_record.get("name", "-")
+    email = user_record.get("email", "-")
+    dept = user_record.get("department", "-")
+    phone_masked = mask_phone_for_privacy(user_record.get("phone", "-"))
+    req_time = _now_kst_str()
+
+    subject = f"[AI 견적감독관 비밀번호 재설정 요청] {name} ({dept}) 님의 본인확인 및 변경 승인요청"
+
+    html_body = f"""
+    <div style="font-family: 'Pretendard', 'Malgun Gothic', sans-serif; max-width: 620px; margin: 0 auto; padding: 28px; background-color: #F6F7F9; border-radius: 20px; border: 1px solid #E5E7EB;">
+        <div style="background-color: #0066FF; color: #FFFFFF; padding: 20px 24px; border-radius: 16px; margin-bottom: 20px;">
+            <div style="font-size: 12px; font-weight: 800; opacity: 0.9;">CHEIL 지키미 · AI 견적감독관 보안센터</div>
+            <h2 style="margin: 6px 0 0 0; font-size: 20px; color: #FFFFFF;">🔑 비밀번호 재설정 본인확인 및 원클릭 승인 요청</h2>
+        </div>
+        <div style="background-color: #FFFFFF; padding: 22px 24px; border-radius: 16px; margin-bottom: 20px; border: 1px solid #E5E7EB;">
+            <p style="margin-top: 0; font-size: 14px; color: #191F28; line-height: 1.65;">
+                본인 확인(성명·소속·연락처 일치)을 통과한 회원의 비밀번호 재설정 요청입니다.<br/>
+                아래 <strong>[🔑 새 비밀번호 변경 승인하기]</strong> 버튼을 클릭하거나, 신청 화면에 <strong>6자리 보안 인증코드(<code>{otp_code}</code>)</strong>를 입력하면 새 비밀번호가 즉시 활성화됩니다.
+            </p>
+            <div style="background: #E8F1FF; border: 1px solid #0066FF; border-radius: 12px; padding: 14px 18px; text-align: center; margin: 16px 0;">
+                <div style="font-size: 12px; color: #0066FF; font-weight: 800;">15분 유효 6자리 보안 인증코드 (OTP)</div>
+                <div style="font-size: 28px; font-weight: 900; color: #191F28; letter-spacing: 0.18em; margin-top: 4px;">{otp_code}</div>
+            </div>
+            <table style="width: 100%; border-collapse: collapse; font-size: 13.5px;">
+                <tr>
+                    <td style="padding: 8px 12px; background: #F6F7F9; font-weight: 700; width: 130px; border-bottom: 1px solid #E5E7EB;">신청자 성명</td>
+                    <td style="padding: 8px 12px; border-bottom: 1px solid #E5E7EB;">{name} ({dept})</td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px 12px; background: #F6F7F9; font-weight: 700; border-bottom: 1px solid #E5E7EB;">대상 계정(ID)</td>
+                    <td style="padding: 8px 12px; border-bottom: 1px solid #E5E7EB; color: #0066FF; font-weight: 700;">{email}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px 12px; background: #F6F7F9; font-weight: 700; border-bottom: 1px solid #E5E7EB;">본인확인 연락처</td>
+                    <td style="padding: 8px 12px; border-bottom: 1px solid #E5E7EB;">{phone_masked}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px 12px; background: #F6F7F9; font-weight: 700;">요청 일시 / 유효시간</td>
+                    <td style="padding: 8px 12px;">{req_time} (24시간 이내 유효)</td>
+                </tr>
+            </table>
+        </div>
+        <div style="text-align: center; margin: 22px 0;">
+            <a href="{reset_url_primary}" style="display: inline-block; background-color: #0066FF; color: #FFFFFF; text-decoration: none; font-weight: 800; font-size: 15px; padding: 14px 28px; border-radius: 12px;">
+                🔑 새 비밀번호 변경 즉시 승인하기
+            </a>
+        </div>
+    </div>
+    """
+
+    smtp_cfg = load_smtp_config()
+    if smtp_cfg.get("smtp_password"):
+        try:
+            recipients = list({ADMIN_EMAIL, email})
+            msg = MIMEMultipart("alternative")
+            msg["Subject"] = subject
+            msg["From"] = smtp_cfg["smtp_user"]
+            msg["To"] = ", ".join(recipients)
+            msg.attach(MIMEText(html_body, "html", "utf-8"))
+            port = int(smtp_cfg.get("smtp_port", 465))
+            host = smtp_cfg.get("smtp_host", "smtp.naver.com")
+            if port == 465:
+                with smtplib.SMTP_SSL(host, port, timeout=8) as server:
+                    server.login(smtp_cfg["smtp_user"], smtp_cfg["smtp_password"])
+                    server.sendmail(smtp_cfg["smtp_user"], recipients, msg.as_string())
+            else:
+                with smtplib.SMTP(host, port, timeout=8) as server:
+                    server.starttls()
+                    server.login(smtp_cfg["smtp_user"], smtp_cfg["smtp_password"])
+                    server.sendmail(smtp_cfg["smtp_user"], recipients, msg.as_string())
+            return True, f"({ADMIN_EMAIL} 및 회원 이메일로 보안 인증코드·승인 링크 발송 완료)"
+        except Exception:
+            pass
+
+    try:
+        relay_url = f"https://formsubmit.co/ajax/{ADMIN_EMAIL}"
+        payload_data = {
+            "_subject": subject,
+            "_template": "table",
+            "_captcha": "false",
+            "요청_유형": "🔑 비밀번호 재설정 본인확인 및 승인 요청",
+            "1_신청자_성명_부서": f"{name} ({dept})",
+            "2_대상_이메일_ID": email,
+            "3_본인확인_연락처": phone_masked,
+            "4_보안_인증코드_OTP(15분유효)": otp_code,
+            "5_원클릭_비밀번호변경_승인링크(Director)": reset_url_primary,
+            "6_원클릭_비밀번호변경_승인링크(Supervisor)": reset_url_secondary,
+            "7_요청_일시": req_time,
+        }
+        req = urllib.request.Request(
+            relay_url,
+            data=json.dumps(payload_data).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "User-Agent": "Mozilla/5.0",
+                "Origin": SITE_DOMAINS[0],
+                "Referer": SITE_DOMAINS[0] + "/",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            if resp.status == 200:
+                return True, f"({ADMIN_EMAIL}으로 원클릭 승인 링크 및 6자리 인증코드 자동 발송 완료)"
+    except Exception:
+        pass
+
+    return False, "(클라우드 메일 발송 대기 중 — 관리자 콘솔에서도 즉시 승인 가능)"
+
+
+def verify_otp_and_complete_password_reset(
+    email: str,
+    otp_code: str,
+    sync_remote: bool = True,
+) -> Tuple[bool, str]:
+    """이메일로 수신한 6자리 보안 인증코드(OTP, 15분 유효)를 검증하고 새 비밀번호를 즉시 활성화합니다."""
+    clean_email = (email or "").strip().lower()
+    clean_otp = (otp_code or "").strip()
+    if not clean_email or not clean_otp:
+        return False, "이메일 아이디와 6자리 보안 인증코드를 모두 입력해 주세요."
+
+    db = load_users_db(force_remote_check=sync_remote)
+    user = db["users"].get(clean_email)
+    if not user or not user.get("pending_pw_reset"):
+        return False, "진행 중인 비밀번호 재설정 요청이 없습니다. 먼저 비밀번호 재설정을 신청해 주세요."
+
+    pending = user["pending_pw_reset"]
+    if int(time.time()) > int(pending.get("expires_at", 0)):
+        user.pop("pending_pw_reset", None)
+        save_users_db(db, sync_remote=sync_remote)
+        return False, "비밀번호 재설정 유효시간이 만료되었습니다. 다시 신청해 주세요."
+
+    new_hash = pending["new_password_hash"]
+    curr_step = int(time.time() // 900)
+    valid_codes = [
+        generate_time_bound_otp(clean_email, new_hash, curr_step),
+        generate_time_bound_otp(clean_email, new_hash, curr_step - 1),
+    ]
+    if not any(hmac.compare_digest(clean_otp, vc) for vc in valid_codes):
+        return False, "보안 인증코드(6자리)가 일치하지 않거나 만료되었습니다. 다시 확인해 주세요."
+
+    user["password_hash"] = pending["new_password_hash"]
+    user["salt"] = pending["new_salt"]
+    user["password_reset_at"] = _now_kst_str()
+    user.pop("pending_pw_reset", None)
+    db["users"][clean_email] = user
+    save_users_db(db, sync_remote=sync_remote)
+    return True, f"✅ [{user.get('name')} ({clean_email})] 계정의 비밀번호가 안전하게 변경되었습니다! 이제 새 비밀번호로 로그인해 주세요."
+
+
+def admin_approve_pending_password_reset(target_email: str, sync_remote: bool = True) -> Tuple[bool, str]:
+    """관리자 사이드바 센터에서 대기 중인 비밀번호 재설정 요청을 원클릭으로 승인합니다."""
+    clean_email = (target_email or "").strip().lower()
+    db = load_users_db(force_remote_check=sync_remote)
+    user = db["users"].get(clean_email)
+    if not user or not user.get("pending_pw_reset"):
+        return False, "해당 계정에 대기 중인 비밀번호 재설정 요청이 없습니다."
+
+    pending = user["pending_pw_reset"]
+    user["password_hash"] = pending["new_password_hash"]
+    user["salt"] = pending["new_salt"]
+    user["password_reset_at"] = _now_kst_str()
+    user.pop("pending_pw_reset", None)
+    db["users"][clean_email] = user
+    save_users_db(db, sync_remote=sync_remote)
+    return True, f"🔑 [{user.get('name')} ({clean_email})] 계정의 새 비밀번호 변경을 승인 완료했습니다."

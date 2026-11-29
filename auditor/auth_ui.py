@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 제일기획 AX 견적감독관 — NICE지키미(https://www.credit.co.kr/ib20/mnu/BZWMAN00001) 스타일
-메인 포털 화면 & 회원가입·관리자 이메일 승인 UI (auth_ui.py)
+메인 포털 화면 & 회원가입·관리자 이메일 승인·아이디 찾기·비밀번호 재설정 UI (auth_ui.py)
 """
 
 import urllib.parse
@@ -21,6 +21,10 @@ from auditor.auth import (
     save_smtp_config,
     send_signup_approval_email,
     build_action_urls,
+    find_member_id_secure,
+    request_password_reset_secure,
+    verify_otp_and_complete_password_reset,
+    admin_approve_pending_password_reset,
 )
 from auditor.mogam_theme import (
     clean_html as _clean_html,
@@ -61,8 +65,8 @@ def _clear_query_params() -> None:
 
 def _render_email_action_screen(action: str, payload: str, sig: str) -> None:
     """
-    관리자(feelingsoo@naver.com)가 가입신청 이메일 내 [가입 즉시 승인] 또는 [가입 반려]
-    링크를 클릭하여 접속했을 때 실행되는 원클릭 인증 처리 화면입니다.
+    관리자(feelingsoo@naver.com)가 가입신청 또는 비밀번호 재설정 이메일 내
+    원클릭 링크(approve / reject / reset_pw)를 클릭하여 접속했을 때 실행되는 처리 화면입니다.
     """
     cache_key = f"email_action_done_{sig[:16]}_{action}"
     if cache_key not in st.session_state:
@@ -71,34 +75,38 @@ def _render_email_action_screen(action: str, payload: str, sig: str) -> None:
     else:
         ok, msg, record = st.session_state[cache_key]
 
-    is_approve = (action == "approve")
-    badge_color = "#0066FF" if (ok and is_approve) else ("#E11D48" if not ok else "#D97706")
-    badge_bg = "#E8F1FF" if (ok and is_approve) else "#FEF2F2"
-    icon_str = "✅" if (ok and is_approve) else ("🚫" if ok else "⚠️")
-    title_str = (
-        "관리자 이메일 원클릭 [가입 승인] 완료"
-        if (ok and is_approve)
-        else ("관리자 이메일 원클릭 [가입 반려] 완료" if ok else "이메일 승인 링크 검증 실패")
-    )
+    is_positive = action in ("approve", "reset_pw")
+    badge_color = "#0066FF" if (ok and is_positive) else ("#E11D48" if not ok else "#D97706")
+    badge_bg = "#E8F1FF" if (ok and is_positive) else "#FEF2F2"
+    icon_str = "🔑" if (ok and action == "reset_pw") else ("✅" if (ok and is_positive) else ("🚫" if ok else "⚠️"))
+
+    if action == "reset_pw":
+        title_str = "원클릭 [비밀번호 재설정 승인] 완료" if ok else "비밀번호 재설정 링크 검증 실패"
+        status_pill = "비밀번호 변경 완료 (PASSWORD RESET)" if ok else "검증 오류"
+    elif action == "approve":
+        title_str = "관리자 이메일 원클릭 [가입 승인] 완료" if ok else "이메일 승인 링크 검증 실패"
+        status_pill = "승인 완료 (APPROVED)" if ok else "검증 오류"
+    else:
+        title_str = "관리자 이메일 원클릭 [가입 반려] 완료" if ok else "이메일 반려 링크 검증 실패"
+        status_pill = "반려 처리됨 (REJECTED)" if ok else "검증 오류"
 
     detail_html = ""
     if record:
         detail_html = f"""
         <div style="background: #F6F7F9; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px 26px; margin-bottom: 24px;">
             <div style="font-size: 13px; font-weight: 800; color: #0066FF; margin-bottom: 12px;">
-                신청인 상세 정보 및 승인 처리 내역
+                신청인 상세 정보 및 보안 처리 내역
             </div>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; font-size: 14.5px;">
                 <div><span style="color: #667085;">성명 / 직급:</span> <strong style="color: #191F28; margin-left: 6px;">{record.get('name', '-')} ({record.get('position', '프로')})</strong></div>
                 <div><span style="color: #667085;">소속 부서/팀:</span> <strong style="color: #191F28; margin-left: 6px;">{record.get('department', '-')}</strong></div>
                 <div><span style="color: #667085;">연락처:</span> <strong style="color: #191F28; margin-left: 6px;">{record.get('phone', '-')}</strong></div>
                 <div><span style="color: #667085;">이메일(ID):</span> <strong style="color: #0066FF; margin-left: 6px;">{record.get('email', '-')}</strong></div>
-                <div><span style="color: #667085;">신청 사유:</span> <strong style="color: #191F28; margin-left: 6px;">{record.get('reason', '-')}</strong></div>
                 <div><span style="color: #667085;">최종 상태:</span> <strong style="color: {badge_color}; margin-left: 6px;">{record.get('status', '').upper()}</strong></div>
             </div>
             <div style="margin-top: 14px; font-size: 13px; color: #667085; line-height: 1.6;">
-                • 승인 시각: {record.get('approved_at') or '-'} (승인자: {record.get('approved_by') or ADMIN_EMAIL})<br/>
-                • 이제 해당 회원은 두 공식 사이트(<strong>ax-estimate-director</strong> 및 <strong>ax-estimate-supervisor</strong>)에서 모두 로그인하여 시스템을 이용할 수 있습니다.
+                • 처리 시각: {record.get('password_reset_at') or record.get('approved_at') or '-'}<br/>
+                • 이제 두 공식 사이트(<strong>ax-estimate-director</strong> 및 <strong>ax-estimate-supervisor</strong>)에서 모두 로그인하여 시스템을 이용할 수 있습니다.
             </div>
         </div>
         """
@@ -112,7 +120,7 @@ def _render_email_action_screen(action: str, payload: str, sig: str) -> None:
                         관리자 이메일 원클릭 인증센터
                     </span>
                     <span style="background: {badge_bg}; color: {badge_color}; padding: 5px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 800;">
-                        {icon_str} {'승인 완료 (APPROVED)' if (ok and is_approve) else ('반려 처리됨 (REJECTED)' if ok else '검증 오류')}
+                        {icon_str} {status_pill}
                     </span>
                 </div>
                 <h2 style="margin: 0 0 12px 0 !important; font-size: 26px !important; font-weight: 800 !important; color: #191F28 !important;">
@@ -163,9 +171,11 @@ def render_sidebar_auth_Widget(user: Dict[str, Any]) -> None:
     if is_admin:
         all_members = list_all_members()
         pending_list = [m for m in all_members if m.get("status") == "pending"]
-        pending_badge = f" ({len(pending_list)}건 대기)" if pending_list else ""
+        pw_reset_list = [m for m in all_members if m.get("pending_pw_reset")]
+        total_alerts = len(pending_list) + len(pw_reset_list)
+        pending_badge = f" ({total_alerts}건 대기)" if total_alerts else ""
 
-        with st.sidebar.expander(f"🛡️ 관리자 회원 승인·메일 센터{pending_badge}", expanded=bool(pending_list)):
+        with st.sidebar.expander(f"🛡️ 관리자 회원 승인·메일 센터{pending_badge}", expanded=bool(total_alerts)):
             st.caption(f"수신 관리자 메일: `{ADMIN_EMAIL}`")
             if pending_list:
                 st.markdown(f"**⏳ 가입 승인 대기 회원 ({len(pending_list)}명)**")
@@ -199,6 +209,19 @@ def render_sidebar_auth_Widget(user: Dict[str, Any]) -> None:
                                 st.rerun()
             else:
                 st.info("현재 승인 대기 중인 신규 가입신청이 없습니다.")
+
+            if pw_reset_list:
+                st.markdown("---")
+                st.markdown(f"**🔑 비밀번호 재설정 승인 대기 ({len(pw_reset_list)}명)**")
+                for rm in pw_reset_list:
+                    rem = rm.get("email", "")
+                    req_info = rm.get("pending_pw_reset", {})
+                    st.caption(f"🔑 **{rm.get('name')}** (`{rem}`) · 요청: {req_info.get('requested_at', '-')}")
+                    if st.button(f"새 비밀번호 변경 승인 ({rm.get('name')})", key=f"adm_pw_app_{rem}", type="primary", use_container_width=True):
+                        ok_pw, msg_pw = admin_approve_pending_password_reset(rem)
+                        if ok_pw:
+                            st.success(msg_pw)
+                            st.rerun()
 
             st.markdown("---")
             st.markdown("**📋 전체 회원 현황**")
@@ -264,17 +287,13 @@ def render_sidebar_auth_Widget(user: Dict[str, Any]) -> None:
 def enforce_authentication_gate() -> bool:
     """
     사이트 최상단 보안 게이트 및 NICE지키미 레퍼런스 기반 메인 포털 화면.
-    1. 상단: 브랜드 로고(CHEIL 지키미 · AI 견적감독관), 주요 메뉴, 계정 및 보조 메뉴
-    2. 본문 상단: 3열 히어로 진단 카드(`내 견적 적정성 점수는? ? 점 >`) + 말풍선 상태 카드 2개 + 우측 2단 배너 + 즉시 로그인/가입신청 실행 카드
-    3. 본문 중단: 자주 사용하는 8열 아이콘 메뉴 + 3x2 핵심 감리 인사이트 카드
-    4. 본문 하단: 5열 공인 벤치마크 + 알려드려요 공지사항 + 화이트 푸터
     """
-    # 1. 이메일 내 원클릭 [승인 / 반려] 링크 접속 여부 확인
+    # 1. 이메일 내 원클릭 [승인 / 반려 / 비밀번호 재설정] 링크 접속 여부 확인
     auth_action = _get_query_param("auth_action")
     payload = _get_query_param("payload")
     sig = _get_query_param("sig")
 
-    if auth_action in ("approve", "reject") and payload and sig:
+    if auth_action in ("approve", "reject", "reset_pw") and payload and sig:
         _render_email_action_screen(auth_action, payload, sig)
         return False
 
@@ -306,20 +325,20 @@ def enforce_authentication_gate() -> bool:
     # [2. 본문 상단] 현재 서비스에서 가장 중요한 정보(3열 진단 카드 & 2단 상태 요약)
     render_hero_status_section(is_authenticated=False)
 
-    # [2-2. 본문 상단 직결] 주요 실행 버튼 & 회원 로그인 / 가입신청 카드 (첫 화면에서 즉시 실행)
+    # [2-2. 본문 상단 직결] 주요 실행 버튼 & 회원 로그인 / 가입신청 / 아이디·비밀번호 찾기 카드
     st.markdown(
         _clean_html(
             f"""
             <section id="nice-auth-section" style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 20px; padding: 26px 30px 10px 30px; margin-bottom: 36px; box-shadow: 0 4px 16px rgba(25, 31, 40, 0.04);">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
                     <div>
-                        <span style="font-size: 13px; font-weight: 800; color: #0066FF;">보안 접속 및 회원가입 승인 게이트</span>
+                        <span style="font-size: 13px; font-weight: 800; color: #0066FF;">보안 접속 · 회원가입 승인 · 계정 복구 센터</span>
                         <h2 style="margin: 4px 0 0 0 !important; font-size: 24px !important; font-weight: 800 !important; color: #191F28 !important;">
-                            승인 회원 로그인 및 신규 가입신청
+                            승인 회원 로그인 · 신규 가입신청 · 아이디/비밀번호 찾기
                         </h2>
                     </div>
                     <span style="background: #E8F1FF; color: #0066FF; font-size: 12.5px; font-weight: 800; padding: 6px 14px; border-radius: 999px;">
-                        📩 승인 메일 수신처: {ADMIN_EMAIL}
+                        📩 승인·보안 메일 수신처: {ADMIN_EMAIL}
                     </span>
                 </div>
             </section>
@@ -328,9 +347,10 @@ def enforce_authentication_gate() -> bool:
         unsafe_allow_html=True,
     )
 
-    tab_login, tab_signup, tab_status = st.tabs([
+    tab_login, tab_signup, tab_recovery, tab_status = st.tabs([
         "🔐 승인 회원 로그인",
         "📝 신규 회원신청 · 가입신청",
+        "🔑 아이디 찾기 · 비밀번호 재설정",
         "🔎 가입 승인 상태 조회",
     ])
 
@@ -338,7 +358,7 @@ def enforce_authentication_gate() -> bool:
         col_l, col_r = st.columns([1.15, 0.85], gap="large")
         with col_l:
             st.markdown("#### **승인 정회원 / 관리자 보안 로그인**")
-            st.caption("관리자 이메일 승인이 완료된 회원만 정밀 감리 대시보드에 접속할 수 있습니다.")
+            st.caption("관리자 이메일 승인이 완료된 회원만 정밀 감리 대시보드에 접속할 수 있습니다. 아이디 또는 비밀번호 분실 시 상단 [🔑 아이디 찾기 · 비밀번호 재설정] 탭을 이용해 주세요.")
             with st.form("form_member_login", clear_on_submit=False):
                 login_email = st.text_input(
                     "이메일 아이디 (Email ID)",
@@ -368,12 +388,11 @@ def enforce_authentication_gate() -> bool:
                         <div style="display: inline-block; background: #333D4B; color: #FFFFFF; font-size: 11.5px; font-weight: 800; padding: 4px 11px; border-radius: 8px; margin-bottom: 12px;">
                             보안을 확인해주세요!
                         </div>
-                        <div style="font-size: 18px; font-weight: 800; color: #191F28; margin-bottom: 12px;">회원제 접근통제 및 승인 절차</div>
+                        <div style="font-size: 18px; font-weight: 800; color: #191F28; margin-bottom: 12px;">회원제 접근통제 및 계정 복구 안내</div>
                         <ul style="font-size: 14.5px; color: #667085; line-height: 1.75; padding-left: 18px; margin: 0;">
                             <li>본 서비스는 <strong style="color: #191F28;">대외비 실행예산 및 협력사 단가 보호</strong>를 위해 사전 승인된 회원만 이용할 수 있습니다.</li>
-                            <li>신규 이용자는 옆의 <strong style="color: #0066FF;">[📝 신규 회원신청 · 가입신청]</strong> 탭에서 정보를 입력해 주세요.</li>
-                            <li>신청 즉시 관리자(<code>{ADMIN_EMAIL}</code>)에게 <strong style="color: #191F28;">신청인 상세 정보와 원클릭 [가입 승인] 버튼이 포함된 메일</strong>이 발송됩니다.</li>
-                            <li>관리자가 메일에서 승인 클릭 시 양대 도메인(<a href="{SITE_DOMAINS[0]}" target="_blank" style="color:#0066FF; font-weight:700;">Director</a> · <a href="{SITE_DOMAINS[1]}" target="_blank" style="color:#0066FF; font-weight:700;">Supervisor</a>) 모두 즉시 이용 가능합니다.</li>
+                            <li>신규 이용자는 <strong style="color: #0066FF;">[📝 신규 회원신청 · 가입신청]</strong> 탭에서 정보를 입력해 주세요.</li>
+                            <li>아이디나 비밀번호를 잊으신 경우 <strong style="color: #0066FF;">[🔑 아이디 찾기 · 비밀번호 재설정]</strong> 탭에서 다중 본인 확인(성명·소속·연락처) 후 안전하게 찾거나 새 비밀번호로 재설정할 수 있습니다.</li>
                         </ul>
                     </div>
                     """
@@ -491,6 +510,153 @@ def enforce_authentication_gate() -> bool:
                 ),
                 unsafe_allow_html=True,
             )
+
+    with tab_recovery:
+        # 무차별 대입(Brute-force) 방어를 위한 세션 시도 횟수 제한
+        if "recovery_fail_count" not in st.session_state:
+            st.session_state["recovery_fail_count"] = 0
+
+        if st.session_state["recovery_fail_count"] >= 5:
+            render_state_card(
+                kind="error",
+                title="보안 보호를 위해 계정 찾기 시도가 일시 제한되었습니다 (5회 연속 불일치)",
+                message=f"무차별 대입 공격 및 개인정보 유출 방지를 위해 현재 세션에서의 추가 조회가 차단되었습니다. 총괄 관리자({ADMIN_EMAIL})에게 문의하거나 페이지를 새로고침 후 정확한 정보로 다시 시도해 주세요.",
+            )
+        else:
+            col_id, col_pw = st.columns(2, gap="large")
+
+            # [좌측] 개인정보 보호형 아이디(이메일) 찾기
+            with col_id:
+                st.markdown("#### **🆔 아이디(이메일) 찾기**")
+                st.caption(
+                    "개인정보 보호 및 계정 열거 공격 방지를 위해 **성명 · 소속 부서 · 등록 연락처(또는 뒤 4자리)** 3가지가 모두 일치할 때만 **일부 마스킹된 이메일(`je*****m@cheil.com`)**로 안전하게 안내합니다."
+                )
+                with st.form("form_find_member_id", clear_on_submit=False):
+                    f_name = st.text_input("1. 가입자 성명 *", placeholder="예: 김제일")
+                    f_dept = st.text_input("2. 소속 회사 / 부서(팀) *", placeholder="예: BX익스피리언스팀")
+                    f_phone = st.text_input("3. 등록 연락처 (전체 또는 뒤 4자리) *", placeholder="예: 7788 또는 010-2026-7788")
+                    btn_find_id = st.form_submit_button("🔎 본인 확인 후 내 아이디(이메일) 조회", type="primary", use_container_width=True)
+
+                if btn_find_id:
+                    ok_find, msg_find, matched_list = find_member_id_secure(
+                        name=f_name,
+                        department=f_dept,
+                        phone_or_last4=f_phone,
+                    )
+                    if ok_find and matched_list:
+                        st.session_state["recovery_fail_count"] = 0
+                        st.success(msg_find)
+                        for m_item in matched_list:
+                            st_badge = "승인 완료 (로그인 가능)" if m_item["status"] == "approved" else "승인 대기 중"
+                            st.markdown(
+                                _clean_html(
+                                    f"""
+                                    <div style="background: #F6F7F9; border: 1.5px solid #0066FF; border-radius: 16px; padding: 18px 20px; margin-top: 10px;">
+                                        <div style="font-size: 12px; font-weight: 800; color: #0066FF; margin-bottom: 6px;">🔒 개인정보 마스킹 보호 조회 결과</div>
+                                        <div style="font-size: 20px; font-weight: 900; color: #191F28; letter-spacing: 0.02em; margin-bottom: 8px;">
+                                            {m_item['masked_email']}
+                                        </div>
+                                        <div style="font-size: 13.5px; color: #667085; line-height: 1.6;">
+                                            • <strong>성명 / 소속:</strong> {m_item['name']} ({m_item['department']})<br/>
+                                            • <strong>본인확인 연락처:</strong> {m_item['masked_phone']}<br/>
+                                            • <strong>계정 상태:</strong> <strong style="color: #059669;">{st_badge}</strong>
+                                        </div>
+                                    </div>
+                                    """
+                                ),
+                                unsafe_allow_html=True,
+                            )
+                    else:
+                        st.session_state["recovery_fail_count"] += 1
+                        rem_tries = max(0, 5 - st.session_state["recovery_fail_count"])
+                        st.error(f"{msg_find} (남은 시도 횟수: {rem_tries}회)")
+
+            # [우측] 다중 본인 확인 + 이중 보안 인증 기반 비밀번호 재설정
+            with col_pw:
+                st.markdown("#### **🔑 비밀번호 재설정 (보안 인증)**")
+                st.caption(
+                    "비밀번호는 단방향 암호화(`PBKDF2-HMAC-SHA256`)되어 누구도 기존 비밀번호를 열람할 수 없습니다. "
+                    "**다중 본인 확인 후 새 비밀번호를 신청**하시면 **6자리 보안 인증코드(OTP, 15분 유효)** 또는 **관리자 메일 원클릭 승인(24시간 유효)**으로 안전하게 변경됩니다."
+                )
+                with st.form("form_reset_member_pw", clear_on_submit=False):
+                    r_email = st.text_input("1. 이메일 아이디 (로그인 ID) *", placeholder="예: jeil.kim@cheil.com")
+                    rc1, rc2 = st.columns(2)
+                    with rc1:
+                        r_name = st.text_input("2. 가입자 성명 *", placeholder="예: 김제일")
+                        r_new_pw = st.text_input("5. 새 비밀번호 (6자 이상) *", type="password", placeholder="새 비밀번호 입력")
+                    with rc2:
+                        r_dept = st.text_input("3. 소속 부서/팀 *", placeholder="예: BX익스피리언스팀")
+                        r_new_pw_cf = st.text_input("6. 새 비밀번호 재확인 *", type="password", placeholder="새 비밀번호 재입력")
+                    r_phone = st.text_input("4. 등록 연락처 (전체 또는 뒤 4자리) *", placeholder="예: 7788 또는 010-2026-7788")
+                    btn_req_reset = st.form_submit_button("🔑 본인 확인 및 비밀번호 재설정 승인 요청", type="primary", use_container_width=True)
+
+                if btn_req_reset:
+                    ok_rst, msg_rst, rst_info = request_password_reset_secure(
+                        email=r_email,
+                        name=r_name,
+                        department=r_dept,
+                        phone_or_last4=r_phone,
+                        new_password=r_new_pw,
+                        new_password_confirm=r_new_pw_cf,
+                        send_email=True,
+                        sync_remote=True,
+                    )
+                    if ok_rst and rst_info:
+                        st.session_state["recovery_fail_count"] = 0
+                        st.session_state["last_pw_reset_email"] = rst_info["email"]
+                        st.session_state["last_pw_reset_info"] = rst_info
+                        st.success(msg_rst)
+                    else:
+                        st.session_state["recovery_fail_count"] += 1
+                        rem_tries = max(0, 5 - st.session_state["recovery_fail_count"])
+                        st.error(f"{msg_rst} (남은 시도 횟수: {rem_tries}회)")
+
+                # 6자리 보안 인증코드(OTP) 즉시 입력 또는 보조 메일 발송 패널
+                st.markdown("---")
+                st.markdown("##### **⚡ 6자리 보안 인증코드(OTP)로 즉시 변경 확정**")
+                default_otp_email = st.session_state.get("last_pw_reset_email", "")
+                oc1, oc2, oc3 = st.columns([1.3, 1, 0.9])
+                with oc1:
+                    otp_email_in = st.text_input("신청한 이메일 ID", value=default_otp_email, placeholder="예: jeil.kim@cheil.com", key="otp_email_input")
+                with oc2:
+                    otp_code_in = st.text_input("6자리 인증코드 (15분 유효)", placeholder="예: 482910", max_chars=6, key="otp_code_input")
+                with oc3:
+                    st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+                    btn_verify_otp = st.button("✅ 인증코드 확인", use_container_width=True, key="btn_verify_otp_now")
+
+                if btn_verify_otp:
+                    ok_otp, msg_otp = verify_otp_and_complete_password_reset(otp_email_in, otp_code_in)
+                    if ok_otp:
+                        st.session_state.pop("last_pw_reset_info", None)
+                        st.success(msg_otp)
+                    else:
+                        st.error(msg_otp)
+
+                last_rst = st.session_state.get("last_pw_reset_info")
+                if last_rst and isinstance(last_rst, dict):
+                    r_subj = urllib.parse.quote(f"[AX 견적감독관] 비밀번호 재설정 승인 요청 — {last_rst.get('name')} ({last_rst.get('email')})")
+                    r_body = urllib.parse.quote(
+                        f"관리자님 ({ADMIN_EMAIL}),\n\n"
+                        f"본인 확인을 완료한 비밀번호 재설정 승인 요청입니다.\n"
+                        f"- 성명/부서: {last_rst.get('name')} ({last_rst.get('department')})\n"
+                        f"- 이메일(ID): {last_rst.get('email')}\n\n"
+                        f"아래 원클릭 승인 링크를 클릭하시면 새 비밀번호가 즉시 반영됩니다:\n"
+                        f"▶ {last_rst.get('reset_url_secondary')}\n"
+                        f"▶ {last_rst.get('reset_url_primary')}\n"
+                    )
+                    r_mailto = f"mailto:{ADMIN_EMAIL}?subject={r_subj}&body={r_body}"
+                    st.markdown(
+                        _clean_html(
+                            f"""
+                            <div style="margin-top: 10px;">
+                                <a href="{r_mailto}" style="display: inline-block; background: #EEF2F6; color: #0066FF !important; border: 1px solid #D1E3FF; text-decoration: none; padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;">
+                                    📧 내 메일앱으로 관리자({ADMIN_EMAIL})에게 비밀번호 변경 승인링크 직접 발송
+                                </a>
+                            </div>
+                            """
+                        ),
+                        unsafe_allow_html=True,
+                    )
 
     with tab_status:
         st.markdown("#### **가입신청 승인 상태 실시간 조회**")
