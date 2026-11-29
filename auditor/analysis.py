@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """견적 분석, 금액 차이 계산, 승인 연결, 검토 필요 목록 및 요약 생성 모듈"""
 
 from typing import Any, Dict, List, Optional, Tuple, Set
@@ -502,5 +502,10 @@ def calculate_summary(
         "total_review_count": len(review_items),
         "needs_confirm_count": needs_confirm_count,
         "diff_md_sum": diff_md_sum,
-        "diff_labor_cost": diff_labor_cost
+        "diff_labor_cost": diff_labor_cost,
+        # 한글 별칭 호환 키
+        "검토필요건수": len(review_items),
+        "최초총액": orig_total,
+        "변경총액": rev_total,
+        "차이총액": diff_total,
     }

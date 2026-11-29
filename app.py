@@ -124,7 +124,6 @@ def main():
     st.sidebar.header("🚀 메인 실행 모드")
     if st.sidebar.button("🏠 메인 포털 홈으로 돌아가기", use_container_width=True, key="sb_btn_go_home"):
         navigate_to_feature("HOME", auto_load_mock=False)
-        st.rerun()
 
     def _on_sidebar_mode_change():
         m = st.session_state.get("app_main_mode", "")
@@ -359,6 +358,8 @@ def main():
         if u_dual_target:
             rev_file_input = u_dual_target
             rev_file_name = u_dual_target.name
+            if st.session_state.get("active_feature_page") == "HOME":
+                st.session_state["active_feature_page"] = "AUDIT_CROSS"
             st.sidebar.success(f"2️⃣ 비교 견적서 공급됨: `{rev_file_name}`")
 
     elif target_supply_mode == "📁 신규 비교 견적서 직접 업로드 (1단계 기준과 대조)":
@@ -372,6 +373,8 @@ def main():
         if rev_uploaded:
             rev_file_input = rev_uploaded
             rev_file_name = rev_uploaded.name
+            if st.session_state.get("active_feature_page") == "HOME":
+                st.session_state["active_feature_page"] = "AUDIT_CROSS"
             st.sidebar.success(f"신규 파일 공급됨: {rev_file_name}")
     else:
         st.session_state["use_sample_change"] = True
@@ -439,14 +442,14 @@ def main():
         )
         if st.button("🧪 2026 갤럭시 전시 모의견적서로 지금 즉시 적정성 진단 실행", type="primary", use_container_width=True, key="btn_quick_sample_dual"):
             navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
-            st.rerun()
         render_middle_portal_sections(is_authenticated=True)
         render_bottom_benchmark_and_notice(is_authenticated=True)
         render_mogam_footer()
         return
 
-    # 메인 포털 홈 화면 (active_page == "HOME"이고 직접 업로드한 비교 파일이 없을 때)
-    if active_page == "HOME" and not rev_file_input:
+    # 메인 포털 홈 화면 (active_page == "HOME"일 때 항상 메인 포털 홈 렌더링)
+    active_page = st.session_state.get("active_feature_page", "HOME")
+    if active_page == "HOME":
         b_budget_str = f"₩{selected_proj['total_budget']/1e8:.1f}억 확정" if (selected_proj and selected_proj.get("total_budget")) else selected_proj.get("name", "공인 기준가이드")[:12]
         render_hero_status_section(
             is_authenticated=True,
@@ -485,19 +488,15 @@ def main():
         with col_act1:
             if st.button("🧪 갤럭시 전시 모의견적서로 적정성 진단(53점) 즉시 실행", type="primary", use_container_width=True, key="btn_quick_sample_experience"):
                 navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
-                st.rerun()
         with col_act2:
             if st.button("⏱️ AI 활용 작업시간·비용 비교 분석기", use_container_width=True, key="btn_jump_ai_cost"):
                 navigate_to_feature("AI_COST_ANALYZER", auto_load_mock=False)
-                st.rerun()
         with col_act3:
             if st.button("📷 비전 AI 투시도 예상견적 산출기", use_container_width=True, key="btn_jump_vision"):
                 navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
-                st.rerun()
         with col_act4:
             if st.button("🧠 과거 확정 실적 DB 학습 스튜디오", use_container_width=True, key="btn_jump_learning"):
                 navigate_to_feature("LEARNING_STUDIO", auto_load_mock=False)
-                st.rerun()
 
         # 메인 화면에서 바로 모의견적서/신규 견적서(.xlsx) 업로드하거나 테스트용 모의견적서 다운로드
         with st.expander("📂 내 모의견적서 / 신규 비교 견적서(.xlsx) 직접 업로드하여 적정성 진단하기", expanded=False):
@@ -717,12 +716,12 @@ def main():
             score_val=str(live_score),
             sub_metrics={
                 "col1": f"적정 {ok_cnt}건",
-                "col2": f"검토 {summary['검토필요건수']}건",
-                "col3": f"차이 {format_currency(summary['차이총액'], currency)}",
+                "col2": f"검토 {summary.get('total_review_count', len(review_items))}건",
+                "col3": f"차이 {format_currency(summary.get('diff_total', 0.0), currency)}",
             },
-            baseline_title=format_currency(summary["최초총액"], currency),
+            baseline_title=format_currency(summary.get("orig_total", 0.0), currency),
             baseline_sub=f"기준 시트: {orig_file_name} ({sheet_orig_selected})",
-            target_title=f"비교: {format_currency(summary['변경총액'], currency)}",
+            target_title=f"비교: {format_currency(summary.get('rev_total', 0.0), currency)}",
             target_sub=f"진단 시트: {rev_file_name} ({sheet_rev_selected})",
         )
 
@@ -796,7 +795,6 @@ def main():
         with nav_top_c1:
             if st.button("🏠 ← 메인 포털 홈으로", use_container_width=True, key="btn_audit_back_home"):
                 navigate_to_feature("HOME", auto_load_mock=False)
-                st.rerun()
         with nav_top_c2:
             st.markdown(
                 f"<div style='padding: 8px 14px; background: #EEF4FF; border: 1px solid #BFDBFE; border-radius: 12px; font-size: 13.5px; font-weight: 800; color: #0066FF;'>"
