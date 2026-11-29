@@ -10,8 +10,8 @@ fileWatcherType = "none"
 gatherUsageStats = false
 
 [theme]
-primaryColor = '#002C5F'
-backgroundColor = '#FFFFFF'
-secondaryBackgroundColor = '#F8F9FB'
-textColor = '#111827'
+primaryColor = '#0066FF'
+backgroundColor = '#F6F7F9'
+secondaryBackgroundColor = '#FFFFFF'
+textColor = '#191F28'
 font = 'sans serif'

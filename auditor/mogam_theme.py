@@ -1,28 +1,51 @@
 # -*- coding: utf-8 -*-
 """
-제일기획 AI 견적감독관 — MOGAM(https://www.mogam.re.kr/) 레퍼런스 기반 프리미엄 코퍼레이트 디자인 시스템 (mogam_theme.py)
+제일기획 AI 견적감독관 — NICE지키미(https://www.credit.co.kr/ib20/mnu/BZWMAN00001) 레퍼런스 기반
+통합 디자인 시스템 및 공통 UI 컴포넌트 모듈 (mogam_theme.py)
 
-핵심 디자인 키워드:
-PREMIUM / MINIMAL / MODERN / CORPORATE / SOPHISTICATED / TECHNOLOGY
+[디자인 기준 토큰]
+- 본문 최대 너비: 1200px
+- 페이지 배경: #F6F7F9
+- 카드 배경: #FFFFFF
+- 주요 텍스트: #191F28
+- 보조 텍스트: #667085
+- 테두리: #E5E7EB
+- 강조색(Brand Primary): #0066FF (Royal Blue) / 보조 포인트: #6B21FF (Vivid Purple)
+- 카드 모서리: 16~20px
+- 카드 내부 여백: 24~32px
+- 본문 글자: 16px 전후 / 섹션 제목: 24~28px (Pretendard 한글 가독성 최적화)
 """
 
 import base64
 from functools import lru_cache
 from pathlib import Path
+from typing import Any, Dict, Optional
 import streamlit as st
 
-ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets" / "mogam"
+ASSETS_DIR = Path(__file__).resolve().parent.parent / "static" / "mogam"
+FALLBACK_ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets" / "mogam"
 
 
 def clean_html(raw: str) -> str:
-    """Markdown 파서가 들여쓰기된 HTML을 코드블록(<pre><code>)으로 오인하지 않도록 정리합니다."""
-    return "\n".join(line.strip() for line in raw.splitlines() if line.strip())
+    """
+    Markdown 파서가 4칸 이상 들여쓰기된 HTML 줄을 코드 블록(<pre><code>)으로
+    오인하지 않도록 모든 줄의 앞뒤 공백을 제거하고 HTML 주석을 배제합니다.
+    """
+    lines = []
+    for line in raw.splitlines():
+        s = line.strip()
+        if not s or s.startswith("<!--"):
+            continue
+        lines.append(s)
+    return "\n".join(lines)
 
 
 @lru_cache(maxsize=16)
 def get_asset_data_uri(filename: str) -> str:
-    """assets/mogam 폴더 내 고해상도 이미지를 Base64 Data URI로 변환하여 즉시 렌더링합니다."""
+    """프로젝트 내부 이미지 자산을 Base64 Data URI로 로드합니다."""
     img_path = ASSETS_DIR / filename
+    if not img_path.exists():
+        img_path = FALLBACK_ASSETS_DIR / filename
     if not img_path.exists():
         return ""
     mime = "image/jpeg" if filename.lower().endswith((".jpg", ".jpeg")) else "image/png"
@@ -32,757 +55,811 @@ def get_asset_data_uri(filename: str) -> str:
 
 def get_mogam_global_css() -> str:
     """
-    MOGAM 홈페이지의 디자인 철학(Deep Blue & Pure White, Pretendard/Inter, CSS clamp(),
-    최소한의 선과 넓은 여백, Hero Zoom & Scroll Reveal 모션, 반응형 브레이크포인트)을 구현한 전역 CSS입니다.
+    참고 사이트(NICE지키미)의 정보 위계·카드 구성·메뉴 체계 및 사용자 지정 디자인 기준값
+    (1200px, #F6F7F9, #FFFFFF, #191F28, #667085, #E5E7EB, #0066FF, radius 16~20px, padding 24~32px)을
+    메인 화면과 모든 상세 페이지·팝업·탭·표·상태 화면에 일관되게 적용하는 전역 CSS입니다.
     """
     return clean_html(
         """
         <style>
         @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
         :root {
-            --mogam-deep-blue: #002C5F;
-            --mogam-navy: #071A33;
-            --mogam-royal-blue: #0052CC;
-            --mogam-accent-blue: #0066FF;
-            --mogam-light-blue: #EBF3FA;
-            --mogam-ice-blue: #F3F7FC;
-            --mogam-white: #FFFFFF;
-            --mogam-sub-bg: #F8F9FB;
-            --mogam-charcoal: #111827;
-            --mogam-ink-secondary: #374151;
-            --mogam-muted: #6B7280;
-            --mogam-hairline: #E5E8EB;
-            --mogam-hairline-dark: rgba(255, 255, 255, 0.16);
+            --bg-page: #F6F7F9;
+            --bg-card: #FFFFFF;
+            --bg-subtle: #EEF2F6;
+            --text-primary: #191F28;
+            --text-secondary: #667085;
+            --text-muted: #8B95A1;
+            --border-color: #E5E7EB;
+            --brand-primary: #0066FF;
+            --brand-primary-hover: #0052CC;
+            --brand-primary-soft: #E8F1FF;
+            --brand-purple: #6B21FF;
+            --brand-purple-soft: #EFEAFF;
+            --tooltip-dark: #333D4B;
+            --semantic-success: #059669;
+            --semantic-warning: #D97706;
+            --semantic-danger: #E11D48;
 
-            /* 호환성 변수 */
-            --canvas-cream: #FFFFFF;
-            --canvas-stone: #F8F9FB;
+            --radius-card: 20px;
+            --radius-md: 16px;
+            --radius-sm: 12px;
+            --radius-pill: 999px;
+
+            --shadow-subtle: 0 4px 16px rgba(25, 31, 40, 0.04);
+            --shadow-hover: 0 8px 24px rgba(25, 31, 40, 0.08);
+            --shadow-blue: 0 10px 28px rgba(0, 102, 255, 0.22);
+
+            /* 기존 템플릿 호환 변수 */
+            --canvas-cream: #F6F7F9;
+            --canvas-stone: #EEF2F6;
             --lifted-cream: #FFFFFF;
             --surface-lifted: #FFFFFF;
             --white: #FFFFFF;
-            --soft-bone: #F8F9FB;
-            --ink-black: #111827;
-            --charcoal: #1F2937;
-            --slate-gray: #4B5563;
-            --granite: #374151;
-            --border-stone: #E5E8EB;
-            --imweb-blue: #0052CC;
-            --signal-orange: #0052CC;
-            --link-blue: #0052CC;
-            --semantic-success: #059669;
-            --semantic-danger: #DC2626;
-            --semantic-warning: #D97706;
+            --soft-bone: #F6F7F9;
+            --ink-black: #191F28;
+            --charcoal: #191F28;
+            --slate-gray: #667085;
+            --granite: #4E5968;
+            --border-stone: #E5E7EB;
+            --imweb-blue: #0066FF;
+            --signal-orange: #0066FF;
+            --link-blue: #0066FF;
         }
 
-        /* 1. 전역 타이포그래피 & 퓨어 화이트 베이스 */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        /* Streamlit 기본 크롬 정리 */
+        #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] {
+            display: none !important;
+        }
+        header[data-testid="stHeader"] {
+            background: transparent !important;
+            height: 2.2rem !important;
+        }
+
         html, body, [data-testid="stAppViewContainer"], .stApp {
-            background-color: var(--mogam-white) !important;
-            color: var(--mogam-charcoal) !important;
-            font-family: 'Pretendard', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif !important;
+            background-color: var(--bg-page) !important;
+            color: var(--text-primary) !important;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif !important;
+            font-size: 16px !important;
             font-weight: 400 !important;
-            line-height: 1.65 !important;
+            line-height: 1.6 !important;
             letter-spacing: -0.015em !important;
+            word-break: keep-all !important;
+            overflow-wrap: break-word !important;
+            overflow-x: hidden !important;
             -webkit-font-smoothing: antialiased !important;
-            scroll-behavior: smooth !important;
         }
 
-        /* 최대 콘텐츠 너비 1440px 및 넓은 좌우 여백 */
+        /* 본문 최대 너비 약 1200px */
         .block-container {
-            max-width: 1440px !important;
-            padding-top: 1.2rem !important;
-            padding-left: clamp(20px, 4vw, 64px) !important;
-            padding-right: clamp(20px, 4vw, 64px) !important;
+            max-width: 1200px !important;
+            padding-top: 0.75rem !important;
+            padding-left: clamp(16px, 3vw, 32px) !important;
+            padding-right: clamp(16px, 3vw, 32px) !important;
             padding-bottom: 4rem !important;
+            margin: 0 auto !important;
         }
 
+        /* 타이포그래피 위계 (섹션 제목 24~28px, 본문 16px 전후) */
         h1, h2, h3, h4, h5, h6 {
-            font-family: 'Inter', 'Pretendard', sans-serif !important;
-            color: var(--mogam-charcoal) !important;
-            font-weight: 700 !important;
-            letter-spacing: -0.03em !important;
-            line-height: 1.22 !important;
+            font-family: 'Pretendard', 'Inter', sans-serif !important;
+            color: var(--text-primary) !important;
+            font-weight: 800 !important;
+            letter-spacing: -0.025em !important;
+            line-height: 1.3 !important;
+        }
+        h1 {
+            font-size: clamp(24px, 2.6vw, 30px) !important;
+        }
+        h2 {
+            font-size: clamp(22px, 2.2vw, 26px) !important;
+            margin-top: 28px !important;
+            margin-bottom: 14px !important;
+        }
+        h3 {
+            font-size: clamp(18px, 1.8vw, 21px) !important;
         }
 
-        /* 2. 키프레임 모션 & 애니메이션 (Hero Zoom, Fade Up, Clip Reveal, Pulse) */
-        @keyframes mogamHeroZoom {
-            0% { transform: scale(1.0); }
-            100% { transform: scale(1.09); }
-        }
-        @keyframes mogamFadeUp {
-            0% { opacity: 0; transform: translateY(28px); }
-            100% { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes mogamClipReveal {
-            0% { clip-path: inset(0 100% 0 0); opacity: 0.2; }
-            100% { clip-path: inset(0 0 0 0); opacity: 1; }
-        }
-        @keyframes mogamScrollBounce {
-            0%, 100% { transform: translateY(0); opacity: 0.85; }
-            50% { transform: translateY(7px); opacity: 0.4; }
-        }
-        @keyframes mogamCountGlow {
-            0% { opacity: 0; transform: translateY(14px); }
-            100% { opacity: 1; transform: translateY(0); }
+        /* 키보드 접근성 포커스 링 (Focus-Visible) */
+        a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 2.5px solid var(--brand-primary) !important;
+            outline-offset: 2px !important;
         }
 
-        /* 3. MOGAM 헤더 (상단 고정형 미니멀 코퍼레이트 내비게이션) */
-        .mogam-header {
+        /* 1. 상단 헤더 (Top Utility + Main Brand GNB) */
+        .nice-header-wrap {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-card);
+            padding: 14px 28px 18px 28px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-subtle);
+        }
+        .nice-util-bar {
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-end;
             align-items: center;
-            padding: 20px clamp(20px, 3.5vw, 48px);
-            background: rgba(255, 255, 255, 0.94);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border-bottom: 1px solid var(--mogam-hairline);
-            position: sticky;
-            top: 0;
-            z-index: 999;
-            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .mogam-logo-group {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            text-decoration: none !important;
-        }
-        .mogam-logo-mark {
-            width: 10px;
-            height: 28px;
-            background: var(--mogam-deep-blue);
-            display: inline-block;
-        }
-        .mogam-logo-title {
-            font-family: 'Inter', 'Pretendard', sans-serif;
-            font-size: clamp(16px, 1.4vw, 20px);
-            font-weight: 800;
-            color: var(--mogam-deep-blue);
-            letter-spacing: -0.03em;
-        }
-        .mogam-logo-sub {
-            font-family: 'Inter', sans-serif;
-            font-size: 11px;
-            font-weight: 600;
-            color: var(--mogam-muted);
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            border-left: 1px solid var(--mogam-hairline);
-            padding-left: 12px;
-        }
-        .mogam-nav-links {
-            display: flex;
-            align-items: center;
-            gap: clamp(18px, 2.5vw, 38px);
+            gap: 16px;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            padding-bottom: 10px;
+            border-bottom: 1px solid #F2F4F7;
+            margin-bottom: 14px;
             flex-wrap: wrap;
         }
-        .mogam-nav-item {
-            font-family: 'Inter', 'Pretendard', sans-serif;
-            font-size: 13.5px;
-            font-weight: 600;
-            color: var(--mogam-charcoal) !important;
+        .nice-util-link {
+            color: var(--text-secondary) !important;
             text-decoration: none !important;
-            letter-spacing: 0.02em;
-            position: relative;
-            padding: 4px 0;
-            transition: color 0.25s ease;
+            font-weight: 500;
+            transition: color 0.15s ease;
         }
-        .mogam-nav-item::after {
-            content: '';
-            position: absolute;
-            bottom: -2px;
-            left: 0;
-            width: 0%;
-            height: 2px;
-            background-color: var(--mogam-royal-blue);
-            transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        .nice-util-link:hover {
+            color: var(--brand-primary) !important;
         }
-        .mogam-nav-item:hover {
-            color: var(--mogam-royal-blue) !important;
-            text-decoration: none !important;
-        }
-        .mogam-nav-item:hover::after {
-            width: 100%;
-        }
-        .mogam-nav-cta {
-            background: var(--mogam-deep-blue);
-            color: #FFFFFF !important;
-            font-size: 12.5px;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            padding: 10px 22px;
-            text-decoration: none !important;
-            transition: background 0.25s ease, transform 0.25s ease;
-        }
-        .mogam-nav-cta:hover {
-            background: var(--mogam-royal-blue);
-            transform: translateY(-1px);
-            text-decoration: none !important;
-        }
-
-        /* 4. SECTION 01: HERO (88vh, Zoom Animation, Sequential Text Reveal, Transparent Top Bar) */
-        .mogam-hero-wrap {
-            position: relative;
-            width: 100%;
-            min-height: clamp(560px, 84vh, 840px);
-            overflow: hidden;
-            background-color: var(--mogam-navy);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            margin-bottom: clamp(64px, 8vw, 112px);
-        }
-        .mogam-hero-bg {
-            position: absolute;
-            inset: 0;
-            background-size: cover;
-            background-position: center;
-            animation: mogamHeroZoom 20s ease-out forwards;
-            z-index: 1;
-        }
-        .mogam-hero-overlay {
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(180deg, rgba(7, 26, 51, 0.72) 0%, rgba(0, 44, 95, 0.58) 50%, rgba(7, 26, 51, 0.88) 100%);
-            z-index: 2;
-        }
-        .mogam-hero-topbar {
-            position: relative;
-            z-index: 3;
+        .nice-gnb-row {
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            padding: 26px clamp(24px, 4.5vw, 64px);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-        }
-        .mogam-hero-content {
-            position: relative;
-            z-index: 3;
-            padding: clamp(40px, 6vw, 80px) clamp(24px, 5vw, 76px);
-            max-width: 1080px;
-        }
-        .mogam-hero-kicker {
-            font-family: 'Inter', sans-serif;
-            font-size: clamp(11px, 1vw, 13px);
-            font-weight: 700;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #7CC4FA;
-            margin-bottom: 20px;
-            animation: mogamFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
-        }
-        .mogam-hero-headline {
-            font-family: 'Pretendard', 'Inter', sans-serif !important;
-            font-size: clamp(2.1rem, 4.3vw, 4.1rem) !important;
-            font-weight: 800 !important;
-            color: #FFFFFF !important;
-            line-height: 1.16 !important;
-            letter-spacing: -0.035em !important;
-            margin: 0 0 24px 0 !important;
-            animation: mogamFadeUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
-        }
-        .mogam-hero-subcopy {
-            font-size: clamp(1rem, 1.35vw, 1.22rem);
-            font-weight: 400;
-            color: rgba(255, 255, 255, 0.84);
-            line-height: 1.72;
-            max-width: 760px;
-            margin: 0 0 36px 0;
-            animation: mogamFadeUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both;
-        }
-        .mogam-hero-actions {
-            display: flex;
             align-items: center;
             gap: 16px;
             flex-wrap: wrap;
-            animation: mogamFadeUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.58s both;
         }
-        .mogam-btn-white {
-            display: inline-flex;
-            align-items: center;
-            gap: 12px;
-            background: #FFFFFF;
-            color: var(--mogam-deep-blue) !important;
-            padding: 15px 34px;
-            font-size: 14px;
-            font-weight: 700;
-            letter-spacing: 0.02em;
-            text-decoration: none !important;
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .mogam-btn-white:hover {
-            background: var(--mogam-royal-blue);
-            color: #FFFFFF !important;
-            transform: translateX(4px);
-            text-decoration: none !important;
-        }
-        .mogam-btn-ghost {
+        .nice-logo-box {
             display: inline-flex;
             align-items: center;
             gap: 10px;
-            background: transparent;
-            color: #FFFFFF !important;
-            border: 1px solid rgba(255, 255, 255, 0.4);
-            padding: 15px 30px;
-            font-size: 14px;
-            font-weight: 600;
-            letter-spacing: 0.02em;
-            text-decoration: none !important;
-            transition: all 0.3s ease;
-        }
-        .mogam-btn-ghost:hover {
-            border-color: #FFFFFF;
-            background: rgba(255, 255, 255, 0.1);
             text-decoration: none !important;
         }
-        .mogam-scroll-indicator {
-            position: relative;
-            z-index: 3;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 20px clamp(24px, 4.5vw, 64px);
-            border-top: 1px solid rgba(255, 255, 255, 0.14);
-            color: rgba(255, 255, 255, 0.72);
-            font-family: 'Inter', sans-serif;
-            font-size: 11px;
-            font-weight: 600;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
-        }
-        .mogam-scroll-arrow {
-            display: inline-block;
-            animation: mogamScrollBounce 2s infinite;
-            margin-left: 8px;
-        }
-
-        /* 5. 공통 섹션 타이포그래피 & 레이아웃 */
-        .mogam-section {
-            padding: clamp(56px, 7vw, 104px) 0;
-            border-bottom: 1px solid var(--mogam-hairline);
-        }
-        .mogam-section-subbg {
-            background-color: var(--mogam-sub-bg);
-            padding: clamp(64px, 7.5vw, 110px) clamp(24px, 4.5vw, 64px);
-            margin: 0 0 clamp(56px, 7vw, 96px) 0;
-        }
-        .mogam-sec-num {
-            font-family: 'Inter', sans-serif;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.18em;
-            color: var(--mogam-royal-blue);
-            text-transform: uppercase;
-            margin-bottom: 14px;
-            display: block;
-        }
-        .mogam-sec-title {
-            font-family: 'Pretendard', 'Inter', sans-serif !important;
-            font-size: clamp(1.75rem, 3vw, 2.75rem) !important;
-            font-weight: 800 !important;
-            color: var(--mogam-charcoal) !important;
-            line-height: 1.24 !important;
-            letter-spacing: -0.03em !important;
-            margin: 0 0 20px 0 !important;
-        }
-        .mogam-sec-lead {
-            font-size: clamp(1rem, 1.2vw, 1.14rem);
-            color: var(--mogam-ink-secondary);
-            line-height: 1.75;
-            max-width: 680px;
-            margin: 0;
-        }
-
-        /* 6. 이미지 프레임 & Hover Zoom / Clip-path Reveal */
-        .mogam-img-frame {
-            position: relative;
-            width: 100%;
-            overflow: hidden;
-            background-color: var(--mogam-navy);
-            animation: mogamClipReveal 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
-        }
-        .mogam-img-frame img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-            transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s ease;
-        }
-        .mogam-img-frame:hover img {
-            transform: scale(1.06);
-        }
-
-        /* 7. SECTION 02: BRAND INTRODUCTION (비대칭 그리드) */
-        .mogam-asymmetric-grid {
-            display: grid;
-            grid-template-columns: 1.05fr 1.2fr;
-            gap: clamp(32px, 5vw, 80px);
-            align-items: center;
-        }
-
-        /* 8. SECTION 03: CORE SERVICE (3단 에디토리얼 컬럼) */
-        .mogam-service-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: clamp(24px, 3vw, 44px);
-            margin-top: 48px;
-        }
-        .mogam-service-item {
-            display: flex;
-            flex-direction: column;
-            border-top: 2px solid var(--mogam-deep-blue);
-            padding-top: 24px;
-            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .mogam-service-item:hover {
-            transform: translateY(-6px);
-        }
-        .mogam-service-idx {
-            font-family: 'Inter', sans-serif;
-            font-size: 13px;
-            font-weight: 800;
-            color: var(--mogam-royal-blue);
-            letter-spacing: 0.14em;
-            margin-bottom: 12px;
-        }
-        .mogam-service-name {
-            font-size: clamp(1.25rem, 1.6vw, 1.55rem);
-            font-weight: 800;
-            color: var(--mogam-charcoal);
-            margin-bottom: 14px;
-            letter-spacing: -0.025em;
-        }
-        .mogam-service-desc {
-            font-size: 14.5px;
-            color: var(--mogam-ink-secondary);
-            line-height: 1.7;
-            margin-bottom: 22px;
-            flex-grow: 1;
-        }
-        .mogam-link-arrow {
+        .nice-logo-badge {
+            background: var(--brand-primary);
+            color: #FFFFFF;
             font-family: 'Inter', 'Pretendard', sans-serif;
             font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            padding: 5px 10px;
+            border-radius: 6px;
+            line-height: 1;
+        }
+        .nice-logo-text {
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--brand-primary);
+            letter-spacing: -0.04em;
+        }
+        .nice-logo-sub {
+            font-size: 14px;
             font-weight: 700;
-            letter-spacing: 0.06em;
-            color: var(--mogam-deep-blue) !important;
-            text-transform: uppercase;
+            color: var(--text-primary);
+            margin-left: 4px;
+        }
+        .nice-nav-menu {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+        .nice-nav-item {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary) !important;
+            text-decoration: none !important;
+            padding: 6px 2px;
+            border-bottom: 2.5px solid transparent;
+            transition: color 0.18s ease, border-color 0.18s ease;
+        }
+        .nice-nav-item:hover, .nice-nav-item.active {
+            color: var(--brand-primary) !important;
+            border-bottom-color: var(--brand-primary);
+        }
+        .nice-menu-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .nice-allmenu-pill {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding-top: 14px;
-            border-top: 1px solid var(--mogam-hairline);
-            transition: gap 0.25s ease, color 0.25s ease;
-        }
-        .mogam-service-item:hover .mogam-link-arrow {
-            gap: 14px;
-            color: var(--mogam-royal-blue) !important;
+            background: var(--bg-page);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: var(--radius-pill);
         }
 
-        /* 9. SECTION 04: KEY CONTENT (대표 콘텐츠 대형 비주얼 + 서브 리스트 그리드) */
-        .mogam-content-layout {
+        /* 2. 본문 상단: 3열 히어로 진단 카드 그리드 */
+        .nice-hero-grid {
             display: grid;
-            grid-template-columns: 1.15fr 1fr;
-            gap: clamp(28px, 4vw, 60px);
-            margin-top: 44px;
+            grid-template-columns: 1fr 1.28fr 1fr;
+            gap: 20px;
+            margin-bottom: 26px;
             align-items: stretch;
         }
-        .mogam-content-row {
-            padding: 22px 0;
-            border-bottom: 1px solid var(--mogam-hairline);
+        .nice-hero-card-white {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-card);
+            padding: 28px 26px 24px 26px;
+            box-shadow: var(--shadow-subtle);
             display: flex;
+            flex-direction: column;
             justify-content: space-between;
-            align-items: flex-start;
-            gap: 16px;
-            transition: padding-left 0.25s ease;
-        }
-        .mogam-content-row:first-child {
-            border-top: 1px solid var(--mogam-charcoal);
-        }
-        .mogam-content-row:hover {
-            padding-left: 10px;
-        }
-        .mogam-cat-tag {
-            font-family: 'Inter', sans-serif;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            color: var(--mogam-royal-blue);
-            text-transform: uppercase;
-            margin-bottom: 6px;
-            display: block;
-        }
-
-        /* 10. SECTION 05: TRUST & VALUE (대형 수치 카운터 & 프로세스 아키텍처) */
-        .mogam-stat-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 0;
-            border-top: 2px solid var(--mogam-deep-blue);
-            border-bottom: 1px solid var(--mogam-hairline);
-            margin: 44px 0;
-        }
-        .mogam-stat-cell {
-            padding: 36px 28px;
-            border-right: 1px solid var(--mogam-hairline);
-            animation: mogamCountGlow 0.9s ease-out both;
-        }
-        .mogam-stat-cell:last-child {
-            border-right: none;
-        }
-        .mogam-stat-num {
-            font-family: 'Inter', sans-serif;
-            font-size: clamp(2.2rem, 3.6vw, 3.4rem);
-            font-weight: 800;
-            color: var(--mogam-deep-blue);
-            letter-spacing: -0.04em;
-            line-height: 1.05;
-            margin-bottom: 12px;
-        }
-        .mogam-stat-unit {
-            font-size: 0.55em;
-            font-weight: 700;
-            color: var(--mogam-royal-blue);
-            margin-left: 3px;
-        }
-        .mogam-stat-label {
-            font-size: 15px;
-            font-weight: 700;
-            color: var(--mogam-charcoal);
-            margin-bottom: 6px;
-        }
-        .mogam-stat-sub {
-            font-size: 13px;
-            color: var(--mogam-muted);
-            line-height: 1.5;
-        }
-
-        /* 11. SECTION 06: FINAL CTA (대형 비주얼 배너) */
-        .mogam-cta-banner {
+            min-height: 270px;
             position: relative;
             overflow: hidden;
-            background-color: var(--mogam-navy);
-            padding: clamp(56px, 7vw, 96px) clamp(28px, 5vw, 76px);
-            margin: clamp(48px, 6vw, 84px) 0 44px 0;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .nice-hero-card-white:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+        .nice-hero-card-blue {
+            background: linear-gradient(145deg, #0066FF 0%, #0052CC 100%);
+            border: none;
+            border-radius: var(--radius-card);
+            padding: 28px 28px 0 28px;
+            box-shadow: var(--shadow-blue);
             color: #FFFFFF;
-        }
-        .mogam-cta-bg {
-            position: absolute;
-            inset: 0;
-            background-size: cover;
-            background-position: center;
-            opacity: 0.38;
-            transition: transform 1.2s ease;
-        }
-        .mogam-cta-banner:hover .mogam-cta-bg {
-            transform: scale(1.04);
-        }
-        .mogam-cta-inner {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 270px;
             position: relative;
-            z-index: 2;
-            max-width: 820px;
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .nice-hero-card-blue:hover {
+            transform: translateY(-3px);
+        }
+        .nice-hero-bottom-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border-top: 1px solid rgba(255, 255, 255, 0.22);
+            margin: 18px -28px 0 -28px;
+            background: rgba(0, 44, 120, 0.18);
+        }
+        .nice-hero-tab-cell {
+            text-align: center;
+            padding: 13px 6px;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.95);
+            border-right: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .nice-hero-tab-cell:last-child {
+            border-right: none;
         }
 
-        /* 12. Streamlit 기본 위젯을 MOGAM 미니멀 코퍼레이트 스타일로 통일 */
-        [data-testid="stSidebar"] {
-            background-color: var(--mogam-sub-bg) !important;
-            border-right: 1px solid var(--mogam-hairline) !important;
+        /* 3. 본문 상단 2열: 말풍선 툴팁 상태 카드 2개 + 우측 파스텔 배너 2단 스택 */
+        .nice-status-bento {
+            display: grid;
+            grid-template-columns: 0.55fr 0.55fr 1.1fr;
+            gap: 20px;
+            margin-bottom: 36px;
+            padding-top: 12px;
+            align-items: stretch;
         }
+        .nice-status-card {
+            background: #F2F4F7;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-card);
+            padding: 28px 24px 22px 24px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 196px;
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+        .nice-status-card:hover {
+            background: var(--bg-card);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-subtle);
+        }
+        .nice-floating-tooltip {
+            position: absolute;
+            top: -14px;
+            left: 20px;
+            background: var(--tooltip-dark);
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 5px 13px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+        }
+        .nice-floating-tooltip::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 18px;
+            border-width: 5px 5px 0;
+            border-style: solid;
+            border-color: var(--tooltip-dark) transparent;
+        }
+        .nice-banner-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            justify-content: space-between;
+        }
+        .nice-wide-banner {
+            border-radius: var(--radius-card);
+            padding: 20px 26px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 90px;
+            text-decoration: none !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .nice-wide-banner:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-subtle);
+        }
+
+        /* 4. 본문 중단: "이런 감리 서비스는 어떠세요?" 8열 스쿼클 아이콘 바 */
+        .nice-section-title {
+            font-size: clamp(20px, 2vw, 24px);
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.025em;
+            margin: 0 0 18px 0;
+        }
+        .nice-icon-bar {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-card);
+            padding: 26px 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-subtle);
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 12px;
+        }
+        .nice-icon-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 10px;
+            text-decoration: none !important;
+            position: relative;
+            padding: 6px 4px;
+            border-radius: 14px;
+            transition: transform 0.18s ease, background 0.18s ease;
+        }
+        .nice-icon-item:hover {
+            transform: translateY(-3px);
+            background: var(--bg-page);
+        }
+        .nice-squircle {
+            width: 58px;
+            height: 58px;
+            border-radius: 18px;
+            background: #F4F7FC;
+            border: 1px solid #E6EDF8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            position: relative;
+        }
+        .nice-badge-n {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #F59E0B;
+            color: #FFFFFF;
+            font-family: 'Inter', sans-serif;
+            font-size: 10px;
+            font-weight: 900;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .nice-badge-hot {
+            position: absolute;
+            top: -6px;
+            right: -10px;
+            background: #FF6B00;
+            color: #FFFFFF;
+            font-family: 'Inter', sans-serif;
+            font-size: 9.5px;
+            font-weight: 900;
+            padding: 2px 6px;
+            border-radius: 999px;
+            line-height: 1.1;
+        }
+        .nice-icon-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.3;
+        }
+
+        /* 5. 중단 슬림 프로모션 바 (좌측 텍스트 안내 + 우측 소프트 배너) */
+        .nice-promo-row {
+            display: grid;
+            grid-template-columns: 0.72fr 1.28fr;
+            gap: 20px;
+            margin-bottom: 36px;
+            align-items: stretch;
+        }
+        .nice-promo-left {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-card);
+            padding: 22px 26px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow-subtle);
+        }
+        .nice-promo-right {
+            background: linear-gradient(90deg, #F1F4F9 0%, #E8EFFA 100%);
+            border: 1px solid #DCE6F5;
+            border-radius: var(--radius-card);
+            padding: 22px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 6. 본문 중단: "모르면 손해, 놓치면 안되는 핵심 감리 인사이트" 3x2 파스텔 & 퍼플 그리드 */
+        .nice-benefit-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .nice-benefit-card {
+            border-radius: var(--radius-card);
+            padding: 26px 26px 22px 26px;
+            min-height: 188px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .nice-benefit-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        /* 7. 본문 하단: 5열 로열 블루 솔리드 카드 + 알려드려요 공지 바 + 화이트 푸터 */
+        .nice-blue5-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        .nice-blue5-card {
+            background: linear-gradient(160deg, #0066FF 0%, #0052CC 100%);
+            color: #FFFFFF;
+            border-radius: 18px;
+            padding: 28px 18px;
+            min-height: 168px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 6px 18px rgba(0, 102, 255, 0.16);
+            transition: transform 0.2s ease;
+        }
+        .nice-blue5-card:hover {
+            transform: translateY(-3px);
+        }
+        .nice-blue5-watermark {
+            position: absolute;
+            right: -16px;
+            bottom: -18px;
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            border: 10px solid rgba(255, 255, 255, 0.1);
+            pointer-events: none;
+        }
+        .nice-notice-bar {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 16px 24px;
+            margin-bottom: 36px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            box-shadow: var(--shadow-subtle);
+        }
+        .nice-footer-wrap {
+            background: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            border-radius: var(--radius-card);
+            padding: 36px 32px;
+            margin-top: 48px;
+            box-shadow: var(--shadow-subtle);
+        }
+
+        /* 8. 공통 서브페이지/팝업/탭/입력/표/버튼 컴포넌트 통일 */
+        [data-testid="stSidebar"] {
+            background-color: var(--bg-card) !important;
+            border-right: 1px solid var(--border-color) !important;
+        }
+        [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h2,
+        [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h3 {
+            color: var(--brand-primary) !important;
+            font-size: 13.5px !important;
+            font-weight: 800 !important;
+            margin-top: 14px !important;
+            margin-bottom: 6px !important;
+        }
+
+        /* 공통 버튼 (Primary = #0066FF Royal Blue, Secondary = #FFFFFF with #E5E7EB border) */
         button[kind="primary"], .stButton > button[kind="primary"],
         [data-testid="stFormSubmitButton"] > button {
-            background: var(--mogam-deep-blue) !important;
+            background: var(--brand-primary) !important;
             color: #FFFFFF !important;
-            border-radius: 4px !important;
-            padding: 12px 28px !important;
-            font-size: 14px !important;
+            border-radius: 14px !important;
+            padding: 12px 24px !important;
+            min-height: 46px !important;
+            font-size: 15px !important;
             font-weight: 700 !important;
-            letter-spacing: 0.01em !important;
-            border: 1px solid var(--mogam-deep-blue) !important;
-            box-shadow: none !important;
-            transition: all 0.25s ease !important;
+            border: 1px solid var(--brand-primary) !important;
+            box-shadow: 0 4px 12px rgba(0, 102, 255, 0.2) !important;
+            transition: all 0.18s ease !important;
         }
         button[kind="primary"]:hover, .stButton > button[kind="primary"]:hover,
         [data-testid="stFormSubmitButton"] > button:hover {
-            background: var(--mogam-royal-blue) !important;
-            border-color: var(--mogam-royal-blue) !important;
+            background: var(--brand-primary-hover) !important;
+            border-color: var(--brand-primary-hover) !important;
             transform: translateY(-1px) !important;
         }
         button[kind="secondary"], .stButton > button, .stDownloadButton > button {
-            background-color: var(--mogam-white) !important;
-            color: var(--mogam-charcoal) !important;
-            border-radius: 4px !important;
-            padding: 11px 24px !important;
-            font-size: 14px !important;
-            font-weight: 600 !important;
-            border: 1px solid #CBD5E1 !important;
-            box-shadow: none !important;
-            transition: all 0.2s ease !important;
+            background-color: var(--bg-card) !important;
+            color: var(--text-primary) !important;
+            border-radius: 14px !important;
+            padding: 11px 22px !important;
+            min-height: 44px !important;
+            font-size: 14.5px !important;
+            font-weight: 700 !important;
+            border: 1px solid var(--border-color) !important;
+            box-shadow: var(--shadow-subtle) !important;
+            transition: all 0.18s ease !important;
         }
         button[kind="secondary"]:hover, .stButton > button:hover, .stDownloadButton > button:hover {
-            border-color: var(--mogam-deep-blue) !important;
-            color: var(--mogam-deep-blue) !important;
-            background-color: var(--mogam-ice-blue) !important;
+            border-color: var(--brand-primary) !important;
+            color: var(--brand-primary) !important;
+            background-color: var(--brand-primary-soft) !important;
         }
-        .stTabs [data-baseweb="tab-list"] {
-            background-color: transparent !important;
-            border-bottom: 2px solid var(--mogam-hairline) !important;
-            border-radius: 0 !important;
-            padding: 0 !important;
-            gap: 24px !important;
-            box-shadow: none !important;
-        }
-        .stTabs [data-baseweb="tab"] {
-            border-radius: 0 !important;
-            padding: 14px 6px !important;
-            font-size: 14.5px !important;
-            font-weight: 600 !important;
-            color: var(--mogam-muted) !important;
-            background: transparent !important;
-            border-bottom: 3px solid transparent !important;
-        }
-        .stTabs [aria-selected="true"] {
-            background: transparent !important;
-            color: var(--mogam-deep-blue) !important;
-            font-weight: 800 !important;
-            border-bottom: 3px solid var(--mogam-deep-blue) !important;
-            box-shadow: none !important;
-        }
-        div[data-testid="stMetric"] {
-            background-color: var(--mogam-white) !important;
-            border: none !important;
-            border-top: 2px solid var(--mogam-deep-blue) !important;
-            border-bottom: 1px solid var(--mogam-hairline) !important;
-            border-radius: 0 !important;
-            padding: 22px 16px !important;
-            box-shadow: none !important;
+
+        /* 공통 입력창 & 라벨 가독성 강화 */
+        [data-testid="stWidgetLabel"] p {
+            font-size: 14px !important;
+            font-weight: 700 !important;
+            color: var(--text-primary) !important;
+            margin-bottom: 4px !important;
         }
         div[data-baseweb="select"] > div,
         div[data-baseweb="input"] > div,
         div[data-baseweb="textarea"] > div,
         input, textarea {
-            background-color: var(--mogam-white) !important;
-            border: 1px solid #CBD5E1 !important;
-            border-radius: 4px !important;
-            color: var(--mogam-charcoal) !important;
-            font-size: 14px !important;
+            background-color: var(--bg-card) !important;
+            border: 1.5px solid var(--border-color) !important;
+            border-radius: 12px !important;
+            color: var(--text-primary) !important;
+            font-size: 15px !important;
         }
         div[data-baseweb="select"] > div:focus-within,
         div[data-baseweb="input"] > div:focus-within,
+        div[data-baseweb="textarea"] > div:focus-within,
         input:focus, textarea:focus {
-            border-color: var(--mogam-deep-blue) !important;
-            box-shadow: 0 0 0 2px rgba(0, 44, 95, 0.12) !important;
+            border-color: var(--brand-primary) !important;
+            box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.14) !important;
         }
 
-        /* 기존 클래스 호환 */
-        .mc-floating-nav {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: var(--mogam-white);
-            border-bottom: 1px solid var(--mogam-hairline);
-            padding: 18px 0;
-            margin-bottom: 28px;
+        /* 공통 탭 네비게이션 (라운드 카드형 탭 바) */
+        .stTabs [data-baseweb="tab-list"] {
+            background-color: var(--bg-card) !important;
+            border: 1px solid var(--border-color) !important;
+            border-radius: 16px !important;
+            padding: 6px !important;
+            gap: 6px !important;
+            box-shadow: var(--shadow-subtle) !important;
+            overflow-x: auto !important;
         }
-        .mc-hero-stadium, .mc-stadium-card {
-            background: var(--mogam-sub-bg);
-            border-top: 2px solid var(--mogam-deep-blue);
-            border-bottom: 1px solid var(--mogam-hairline);
-            border-left: none;
-            border-right: none;
-            border-radius: 0;
-            padding: 36px 40px;
-            margin-bottom: 28px;
-            box-shadow: none;
+        .stTabs [data-baseweb="tab"] {
+            border-radius: 12px !important;
+            padding: 10px 18px !important;
+            font-size: 14.5px !important;
+            font-weight: 700 !important;
+            color: var(--text-secondary) !important;
+            background: transparent !important;
+            border: none !important;
+            white-space: nowrap !important;
+        }
+        .stTabs [aria-selected="true"] {
+            background: var(--brand-primary) !important;
+            color: #FFFFFF !important;
+            font-weight: 800 !important;
+            box-shadow: 0 4px 12px rgba(0, 102, 255, 0.22) !important;
+        }
+        .stTabs [data-baseweb="tab-border"], .stTabs [data-baseweb="tab-highlight"] {
+            display: none !important;
+        }
+
+        /* 공통 메트릭, 표(DataFrame), 팝업/아코디언(Expander), 알림(Alert) */
+        div[data-testid="stMetric"] {
+            background-color: var(--bg-card) !important;
+            border: 1px solid var(--border-color) !important;
+            border-radius: var(--radius-card) !important;
+            padding: 22px 24px !important;
+            box-shadow: var(--shadow-subtle) !important;
+        }
+        div[data-testid="stMetricLabel"] {
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            color: var(--text-secondary) !important;
+        }
+        div[data-testid="stMetricValue"] {
+            font-size: 26px !important;
+            font-weight: 800 !important;
+            color: var(--text-primary) !important;
+        }
+        [data-testid="stDataFrame"] {
+            border: 1px solid var(--border-color) !important;
+            border-radius: var(--radius-md) !important;
+            background-color: var(--bg-card) !important;
+            box-shadow: var(--shadow-subtle) !important;
+            overflow: hidden !important;
+        }
+        div[data-testid="stExpander"] {
+            background-color: var(--bg-card) !important;
+            border: 1px solid var(--border-color) !important;
+            border-radius: var(--radius-md) !important;
+            box-shadow: var(--shadow-subtle) !important;
+            margin-bottom: 14px !important;
+        }
+        div[data-testid="stExpander"] summary {
+            font-size: 15px !important;
+            font-weight: 700 !important;
+            color: var(--text-primary) !important;
+            padding: 16px 20px !important;
+        }
+        div[data-testid="stAlert"] {
+            background-color: var(--bg-card) !important;
+            border: 1px solid var(--border-color) !important;
+            border-left: 4px solid var(--brand-primary) !important;
+            border-radius: var(--radius-md) !important;
+            color: var(--text-primary) !important;
+            box-shadow: var(--shadow-subtle) !important;
+        }
+
+        /* 기존 클래스 호환 (모서리 20px, 여백 24~32px 통일) */
+        .mc-stadium-card, .mc-hero-stadium {
+            background: var(--bg-card) !important;
+            border: 1px solid var(--border-color) !important;
+            border-radius: var(--radius-card) !important;
+            padding: 28px 32px !important;
+            margin-bottom: 24px !important;
+            box-shadow: var(--shadow-subtle) !important;
         }
         .mc-card-20 {
-            background: var(--mogam-white);
-            border: 1px solid var(--mogam-hairline);
-            border-top: 2px solid var(--mogam-deep-blue);
-            border-radius: 0;
-            padding: 24px 26px;
-            box-shadow: none;
+            background: var(--bg-card) !important;
+            border: 1px solid var(--border-color) !important;
+            border-radius: var(--radius-card) !important;
+            padding: 24px 26px !important;
+            box-shadow: var(--shadow-subtle) !important;
         }
         .mc-pill-chip {
             display: inline-flex;
             align-items: center;
             gap: 6px;
             padding: 4px 12px;
-            font-size: 11.5px;
+            font-size: 12px;
             font-weight: 700;
-            letter-spacing: 0.04em;
-            border-radius: 2px;
+            border-radius: var(--radius-pill);
         }
         .mc-chip-blue, .mc-chip-ink, .mc-chip-black {
-            background: var(--mogam-light-blue);
-            color: var(--mogam-deep-blue);
+            background: var(--brand-primary-soft);
+            color: var(--brand-primary);
         }
         .mc-chip-green {
             background: #ECFDF5;
-            color: #047857;
+            color: #059669;
         }
         .mc-chip-orange {
-            background: #FEF3C7;
-            color: #B45309;
+            background: #FFF7ED;
+            color: #EA580C;
         }
         .mc-chip-violet {
-            background: var(--mogam-ice-blue);
-            color: var(--mogam-royal-blue);
+            background: var(--brand-purple-soft);
+            color: var(--brand-purple);
         }
         .mc-chip-gray {
-            background: var(--mogam-sub-bg);
-            color: var(--mogam-ink-secondary);
-        }
-        .mc-footer {
-            background-color: var(--mogam-navy);
-            color: #FFFFFF;
-            padding: 64px clamp(24px, 5vw, 72px) 48px clamp(24px, 5vw, 72px);
-            margin-top: 72px;
-            border-radius: 0;
-        }
-        .mc-footer-title {
-            font-family: 'Inter', 'Pretendard', sans-serif !important;
-            font-size: 22px !important;
-            font-weight: 700 !important;
-            color: #FFFFFF !important;
-            margin-bottom: 12px !important;
+            background: var(--bg-subtle);
+            color: var(--text-secondary);
         }
 
-        /* 13. 반응형 브레이크포인트 (1440px, 768px, 390px) */
+        /* 반응형 브레이크포인트 (PC 1440px / 태블릿 768px / 모바일 390px) */
         @media (max-width: 1024px) {
-            .mogam-asymmetric-grid,
-            .mogam-service-grid,
-            .mogam-content-layout {
+            .nice-hero-grid {
                 grid-template-columns: 1fr;
             }
-            .mogam-stat-grid {
+            .nice-status-bento {
+                grid-template-columns: 1fr 1fr;
+            }
+            .nice-banner-stack {
+                grid-column: span 2;
+            }
+            .nice-icon-bar {
+                grid-template-columns: repeat(4, 1fr);
+                row-gap: 18px;
+            }
+            .nice-promo-row {
+                grid-template-columns: 1fr;
+            }
+            .nice-benefit-grid {
                 grid-template-columns: repeat(2, 1fr);
             }
-            .mogam-stat-cell:nth-child(2) {
-                border-right: none;
-            }
-            .mogam-stat-cell {
-                border-bottom: 1px solid var(--mogam-hairline);
+            .nice-blue5-grid {
+                grid-template-columns: repeat(3, 1fr);
             }
         }
         @media (max-width: 640px) {
-            .mogam-header {
-                padding: 14px 16px;
+            .nice-header-wrap {
+                padding: 12px 16px;
             }
-            .mogam-logo-sub {
+            .nice-logo-sub {
                 display: none;
             }
-            .mogam-nav-links {
+            .nice-nav-menu {
                 gap: 12px;
+                width: 100%;
+                overflow-x: auto;
+                padding-bottom: 4px;
             }
-            .mogam-hero-wrap {
-                min-height: 520px;
-            }
-            .mogam-stat-grid {
+            .nice-status-bento {
                 grid-template-columns: 1fr;
             }
-            .mogam-stat-cell {
-                border-right: none;
-                padding: 24px 16px;
+            .nice-banner-stack {
+                grid-column: span 1;
+            }
+            .nice-icon-bar {
+                grid-template-columns: repeat(4, 1fr);
+                padding: 18px 12px;
+                gap: 8px;
+            }
+            .nice-squircle {
+                width: 48px;
+                height: 48px;
+                font-size: 20px;
+            }
+            .nice-icon-label {
+                font-size: 11.5px;
+            }
+            .nice-benefit-grid {
+                grid-template-columns: 1fr;
+            }
+            .nice-blue5-grid {
+                grid-template-columns: repeat(2, 1fr);
             }
         }
         </style>
@@ -790,353 +867,506 @@ def get_mogam_global_css() -> str:
     )
 
 
-def render_mogam_full_landing_sections(admin_email: str, is_authenticated: bool = False) -> None:
+def render_top_portal_header(
+    admin_email: str = "feelingsoo@naver.com",
+    user: Optional[Dict[str, Any]] = None,
+    active_section: str = "audit",
+) -> None:
     """
-    MOGAM 레퍼런스 기반 6대 섹션(HEADER + SECTION 01 HERO ~ SECTION 06 FINAL CTA)을 렌더링합니다.
+    1. 상단: 브랜드 로고(CHEIL 지키미 · AI 견적감독관), 주요 메뉴, 계정 및 보조 메뉴를 렌더링합니다.
     """
-    uri_hero = get_asset_data_uri("hero_main.jpg")
-    uri_intro = get_asset_data_uri("brand_intro.jpg")
-    uri_audit = get_asset_data_uri("service_audit.jpg")
-    uri_vision = get_asset_data_uri("service_vision.jpg")
-    uri_asset = get_asset_data_uri("service_asset.jpg")
-    uri_cta = get_asset_data_uri("cta_bg.jpg")
+    is_authed = bool(user and user.get("status") == "approved")
+    if is_authed:
+        u_name = user.get("name", "정회원")
+        u_dept = user.get("department", "제일기획")
+        util_html = f"""
+        <span style="color: #059669; font-weight: 700;">● {u_name} ({u_dept}) 보안인증됨</span>
+        <span style="color: #D0D5DD;">|</span>
+        <span class="nice-util-link">승인관리자: {admin_email}</span>
+        <span style="color: #D0D5DD;">|</span>
+        <a href="https://ax-estimate-supervisor.onrender.com" target="_blank" class="nice-util-link">공식도메인 ↗</a>
+        """
+    else:
+        util_html = f"""
+        <a href="#nice-auth-section" class="nice-util-link" style="font-weight: 700; color: #191F28 !important;">로그인</a>
+        <span style="color: #D0D5DD;">|</span>
+        <a href="#nice-auth-section" class="nice-util-link">회원가입 신청</a>
+        <span style="color: #D0D5DD;">|</span>
+        <span class="nice-util-link">관리자 승인센터 ({admin_email})</span>
+        """
 
-    cta_target = "#mogam-workspace-anchor" if is_authenticated else "#mogam-access-gate"
-    cta_label = "ENTER AUDIT WORKSPACE →" if is_authenticated else "MEMBER ACCESS & SIGN UP →"
+    c_audit = "nice-nav-item active" if active_section == "audit" else "nice-nav-item"
+    c_vision = "nice-nav-item active" if active_section == "vision" else "nice-nav-item"
+    c_learn = "nice-nav-item active" if active_section == "learning" else "nice-nav-item"
 
     html = f"""
-    <!-- STICKY CORPORATE HEADER -->
-    <header class="mogam-header">
-        <a href="#top" class="mogam-logo-group">
-            <span class="mogam-logo-mark"></span>
-            <span class="mogam-logo-title">CHEIL AX</span>
-            <span class="mogam-logo-sub">AI ESTIMATE SUPERVISOR</span>
-        </a>
-        <nav class="mogam-nav-links">
-            <a href="#sec-intro" class="mogam-nav-item">PHILOSOPHY</a>
-            <a href="#sec-service" class="mogam-nav-item">CORE SERVICE</a>
-            <a href="#sec-content" class="mogam-nav-item">BENCHMARK</a>
-            <a href="#sec-trust" class="mogam-nav-item">TRUST &amp; VALUE</a>
-            <a href="{cta_target}" class="mogam-nav-cta">{'AUDIT STUDIO' if is_authenticated else 'MEMBER GATE'}</a>
-        </nav>
+    <header class="nice-header-wrap">
+        <div class="nice-util-bar">
+            {util_html}
+        </div>
+        <div class="nice-gnb-row">
+            <a href="#top" class="nice-logo-box">
+                <span class="nice-logo-badge">CHEIL</span>
+                <span class="nice-logo-text">지키미</span>
+                <span class="nice-logo-sub">AI 견적감독관</span>
+            </a>
+            <nav class="nice-nav-menu" aria-label="주요 서비스 메뉴">
+                <a href="#sec-hero-cards" class="{c_audit}">정밀 견적감리</a>
+                <a href="#sec-quick-icons" class="{c_vision}">비전 AI 예상견적</a>
+                <a href="#sec-insights" class="{c_learn}">실적 DB 자산화</a>
+                <a href="#sec-benchmarks" class="nice-nav-item">6대 공인기준</a>
+            </nav>
+            <div class="nice-menu-right">
+                <span class="nice-allmenu-pill">
+                    <span>{'전체메뉴 ☰' if is_authed else '보안인증 게이트 🔒'}</span>
+                    <span style="color: #0066FF; font-weight: 900;">🔍</span>
+                </span>
+            </div>
+        </div>
     </header>
+    """
+    st.markdown(clean_html(html), unsafe_allow_html=True)
 
-    <!-- SECTION 01. HERO -->
-    <section class="mogam-hero-wrap" id="top">
-        <div class="mogam-hero-bg" style="background-image: url('{uri_hero}');"></div>
-        <div class="mogam-hero-overlay"></div>
-        <div class="mogam-hero-topbar">
-            <span style="font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: 0.14em; color: rgba(255,255,255,0.8);">
-                CHEIL WORLDWIDE · ENTERPRISE COST INTELLIGENCE
-            </span>
-            <span style="font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: 0.1em; color: #7CC4FA;">
-                ● SYSTEM ONLINE 24/7
-            </span>
-        </div>
-        <div class="mogam-hero-content">
-            <div class="mogam-hero-kicker">BEYOND ESTIMATE, AI GOVERNANCE</div>
-            <h1 class="mogam-hero-headline">
-                데이터와 AI가 정의하는<br/>
-                기업 견적 감리의 새로운 표준
-            </h1>
-            <p class="mogam-hero-subcopy">
-                제일기획 AI 견적감독관은 프로젝트마다 상이한 실행예산과 협력사 내역서를 7대 표준 공종으로 정밀 분해하고,
-                정부 공인 6대 물가·노임 기준 및 실물 제작 아카이브와 실시간 교차 검증하여 가장 투명하고 객관적인 의사결정을 지원합니다.
-            </p>
-            <div class="mogam-hero-actions">
-                <a href="{cta_target}" class="mogam-btn-white">
-                    <span>{cta_label}</span>
-                </a>
-                <a href="#sec-service" class="mogam-btn-ghost">
-                    <span>EXPLORE CAPABILITIES</span>
-                </a>
-            </div>
-        </div>
-        <div class="mogam-scroll-indicator">
-            <span>SCROLL DOWN TO DISCOVER<span class="mogam-scroll-arrow">↓</span></span>
-            <span>01 / 06 · HERO</span>
-        </div>
-    </section>
 
-    <!-- SECTION 02. BRAND INTRODUCTION -->
-    <section class="mogam-section" id="sec-intro">
-        <div class="mogam-asymmetric-grid">
-            <div>
-                <span class="mogam-sec-num">02 · BRAND PHILOSOPHY</span>
-                <h2 class="mogam-sec-title">
-                    경험과 직관을 넘어,<br/>
-                    객관적 데이터로 증명하는<br/>
-                    실행예산 거버넌스
-                </h2>
-                <p class="mogam-sec-lead" style="margin-bottom: 24px;">
-                    전시·팝업·디지털 키트 제작 현장의 견적서는 협력사마다 양식과 단가 체계가 달라 정밀한 비교에 막대한 시간이 소요되었습니다.
-                    AI 견적감독관은 비정형 내역서를 표준화된 데이터 구조로 재편하고, 공인된 법적·산업적 기준점을 제시함으로써 감리의 투명성과 속도를 혁신합니다.
-                </p>
-                <div style="border-top: 1px solid var(--mogam-hairline); padding-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                    <div>
-                        <div style="font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; color: var(--mogam-royal-blue); letter-spacing: 0.08em; margin-bottom: 6px;">PRECISION</div>
-                        <div style="font-size: 14px; color: var(--mogam-charcoal); font-weight: 600;">수량 효과와 단가 효과의 수학적 요인 분해</div>
-                    </div>
-                    <div>
-                        <div style="font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; color: var(--mogam-royal-blue); letter-spacing: 0.08em; margin-bottom: 6px;">COMPLIANCE</div>
-                        <div style="font-size: 14px; color: var(--mogam-charcoal); font-weight: 600;">6대 정부 공인 노임·물가 기준 실시간 연동</div>
-                    </div>
-                </div>
-            </div>
-            <div class="mogam-img-frame" style="aspect-ratio: 4 / 3;">
-                <img src="{uri_intro}" alt="Architectural Precision and Transparency" />
-            </div>
-        </div>
-    </section>
+def render_hero_status_section(
+    is_authenticated: bool = False,
+    score_val: str = "?",
+    sub_metrics: Optional[Dict[str, str]] = None,
+    baseline_title: str = "25.6억 · 44종 키트",
+    baseline_sub: str = "광고주 컨펌 기준 가이드 및 6대 공인단가 연동",
+    target_title: str = "신규 견적서 등록하기",
+    target_sub: str = "비교할 엑셀(.xlsx) 내역서 또는 샘플 선택",
+) -> None:
+    """
+    2. 본문 상단: 참고 사이트(NICE지키미)의 3열 히어로 진단 카드(`내 견적 적정성 점수는? ? 점 >`) 및
+    2단 말풍선 상태 요약 카드 + 우측 2단 파스텔 배너를 렌더링합니다.
+    """
+    sm = sub_metrics or {"col1": "수량편차", "col2": "단가편차", "col3": "노임투입률"}
+    anchor_href = "#workspace-main" if is_authenticated else "#nice-auth-section"
 
-    <!-- SECTION 03. CORE SERVICE -->
-    <section class="mogam-section" id="sec-service">
-        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px;">
-            <div>
-                <span class="mogam-sec-num">03 · CORE CAPABILITIES</span>
-                <h2 class="mogam-sec-title" style="margin-bottom: 0 !important;">
-                    세 가지 AI 코어 엔진이 구현하는<br/>
-                    엔드투엔드(E2E) 견적 감리 아키텍처
-                </h2>
-            </div>
-            <p style="font-size: 14.5px; color: var(--mogam-muted); max-width: 420px; margin: 0;">
-                사전 예산 산출부터 협력사 변경 내역서 정밀 감리, 최종 확정 실적의 자산화까지 하나의 플랫폼에서 완결됩니다.
-            </p>
-        </div>
-
-        <div class="mogam-service-grid">
-            <!-- Service 01 -->
-            <div class="mogam-service-item">
-                <div class="mogam-img-frame" style="aspect-ratio: 4 / 3; margin-bottom: 22px;">
-                    <img src="{uri_audit}" alt="Cross-Format Estimate Audit" />
-                </div>
-                <span class="mogam-service-idx">01 / CROSS-FORMAT AUDIT</span>
-                <div class="mogam-service-name">양식초월 7대 공종 정밀 감리</div>
-                <p class="mogam-service-desc">
-                    상이한 시트 구조와 비정형 품목명을 목공사·금속·전기·도장·사인·집기·경비의 7대 표준 공종으로 자동 재분류하고,
-                    기준 견적 대비 편차를 3단계 신호등(적정·주의·비적합)으로 즉시 판정합니다.
-                </p>
-                <a href="{cta_target}" class="mogam-link-arrow">LAUNCH AUDIT ENGINE <span>→</span></a>
-            </div>
-
-            <!-- Service 02 -->
-            <div class="mogam-service-item">
-                <div class="mogam-img-frame" style="aspect-ratio: 4 / 3; margin-bottom: 22px;">
-                    <img src="{uri_vision}" alt="Vision AI Spatial Cost Estimator" />
-                </div>
-                <span class="mogam-service-idx">02 / VISION AI ESTIMATOR</span>
-                <div class="mogam-service-name">비전 AI 공간·키트 예상견적 산출</div>
-                <p class="mogam-service-desc">
-                    전시 부스, 팝업스토어, 인터랙티브 키트의 3D 투시도 또는 현장 사진을 분석하여
-                    구조물·마감재·디스플레이·조명 물량을 식별하고 공인 단가 기반 예상 견적서(XLSX)를 생성합니다.
-                </p>
-                <a href="{cta_target}" class="mogam-link-arrow">EXPLORE VISION AI <span>→</span></a>
-            </div>
-
-            <!-- Service 03 -->
-            <div class="mogam-service-item">
-                <div class="mogam-img-frame" style="aspect-ratio: 4 / 3; margin-bottom: 22px;">
-                    <img src="{uri_asset}" alt="Historical Asset & Benchmark Intelligence" />
-                </div>
-                <span class="mogam-service-idx">03 / DATA FLYWHEEL STUDIO</span>
-                <div class="mogam-service-name">확정 실적 자산화 &amp; 공공기준 소명</div>
-                <p class="mogam-service-desc">
-                    광고주 컨펌 및 정산이 완료된 내역서를 사내 표준 벤치마크 DB로 영구 학습시키고,
-                    91종 FAQ 자동 소명 답변서 및 공문형 감리 진단서를 원클릭으로 발행합니다.
-                </p>
-                <a href="{cta_target}" class="mogam-link-arrow">VIEW ASSET LIBRARY <span>→</span></a>
-            </div>
-        </div>
-    </section>
-
-    <!-- SECTION 04. KEY CONTENT -->
-    <section class="mogam-section" id="sec-content">
-        <span class="mogam-sec-num">04 · STANDARD BENCHMARK &amp; ARCHIVE</span>
-        <h2 class="mogam-sec-title">
-            6대 정부 공인 기준과 실물 제작 아카이브의 결합
-        </h2>
-        <div class="mogam-content-layout">
-            <div style="background: var(--mogam-navy); color: #FFFFFF; padding: clamp(32px, 4vw, 52px); display: flex; flex-direction: column; justify-content: space-between;">
+    html = f"""
+    <section id="sec-hero-cards">
+        <div class="nice-hero-grid">
+            <div class="nice-hero-card-white">
                 <div>
-                    <span style="font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #7CC4FA; text-transform: uppercase;">
-                        GROUND-TRUTH KNOWLEDGE BASE
-                    </span>
-                    <h3 style="color: #FFFFFF !important; font-size: clamp(1.45rem, 2.1vw, 2rem) !important; font-weight: 800 !important; margin: 14px 0 18px 0 !important; line-height: 1.3 !important;">
-                        법적 소명력을 갖춘 공공 단가와<br/>
-                        검증된 실물 제작 데이터의 이중 검증
-                    </h3>
-                    <p style="font-size: 14.5px; color: rgba(255,255,255,0.78); line-height: 1.75; margin-bottom: 28px;">
-                        단순 평균값 비교가 아닌, 산업통상자원부·한국SW산업협회·중소기업중앙회·조달청 등 6대 공인 단가 체계와
-                        제일기획 실제 전시·키트 정산 백데이터를 동시에 교차 대조하여 과다 청구 항목을 정밀하게 식별합니다.
-                    </p>
+                    <div style="font-size: 13.5px; font-weight: 600; color: #667085; margin-bottom: 6px;">양식초월 7대 공종 자동분해</div>
+                    <div style="font-size: 22px; font-weight: 800; color: #191F28; line-height: 1.3; margin-bottom: 8px;">
+                        {target_title}
+                    </div>
+                    <div style="font-size: 13.5px; color: #667085; line-height: 1.5;">
+                        {target_sub}
+                    </div>
                 </div>
-                <div style="border-top: 1px solid rgba(255,255,255,0.16); padding-top: 20px; display: flex; justify-content: space-between; align-items: center;">
-                    <span style="font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: rgba(255,255,255,0.85);">
-                        VERIFIED BY 6 PUBLIC STANDARDS
-                    </span>
-                    <a href="{cta_target}" style="color: #7CC4FA !important; font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em;">
-                        VIEW MORE →
-                    </a>
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 18px;">
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <span style="width: 22px; height: 6px; border-radius: 99px; background: #191F28; display: inline-block;"></span>
+                        <span style="width: 6px; height: 6px; border-radius: 50%; background: #D0D5DD; display: inline-block;"></span>
+                        <span style="font-size: 11px; color: #667085; font-weight: 700; margin-left: 2px;">STEP 1·2</span>
+                    </div>
+                    <div style="width: 76px; height: 76px; border-radius: 20px; background: #EFF6FF; border: 1px solid #DBEAFE; display: flex; align-items: center; justify-content: center; font-size: 36px;">
+                        🔐
+                    </div>
                 </div>
             </div>
-            <div style="display: flex; flex-direction: column; justify-content: space-between;">
-                <div class="mogam-content-row">
+
+            <div class="nice-hero-card-blue">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
                     <div>
-                        <span class="mogam-cat-tag">PUBLIC STANDARD 01 · KIDP &amp; KOSA</span>
-                        <div style="font-size: 16px; font-weight: 700; color: var(--mogam-charcoal); margin-bottom: 4px;">산업디자인 대가기준 &amp; SW 기술자 평균임금</div>
-                        <div style="font-size: 13.5px; color: var(--mogam-muted);">3D 공간 디자인, 그래픽 설계 및 인터랙티브 미디어 개발 인건비 적정성 검증</div>
+                        <div style="font-size: 16px; font-weight: 700; color: rgba(255,255,255,0.92); margin-bottom: 10px;">
+                            내 견적 적정성 점수는?
+                        </div>
+                        <div style="display: flex; align-items: baseline; gap: 8px;">
+                            <span style="font-family: 'Inter', 'Pretendard', sans-serif; font-size: 54px; font-weight: 900; color: #FFFFFF; line-height: 1;">{score_val}</span>
+                            <span style="font-size: 22px; font-weight: 800; color: #FFFFFF;">점</span>
+                            <a href="{anchor_href}" style="color: rgba(255,255,255,0.85) !important; font-size: 22px; font-weight: 700; text-decoration: none !important; margin-left: 4px;">&gt;</a>
+                        </div>
                     </div>
-                    <span style="font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 700; color: var(--mogam-deep-blue);">↗</span>
+                    <div style="display: flex; flex-direction: column; align-items: flex-end;">
+                        <div style="background: #FFFFFF; color: #191F28; font-size: 12px; font-weight: 800; padding: 6px 12px; border-radius: 12px; margin-bottom: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.12);">
+                            적정성 진단하기!
+                        </div>
+                        <div style="width: 72px; height: 72px; border-radius: 50%; background: rgba(255,255,255,0.18); border: 2px solid rgba(255,255,255,0.35); display: flex; align-items: center; justify-content: center; font-size: 36px;">
+                            🦉
+                        </div>
+                    </div>
                 </div>
-                <div class="mogam-content-row">
-                    <div>
-                        <span class="mogam-cat-tag">PUBLIC STANDARD 02 · KBIZ &amp; KENCA</span>
-                        <div style="font-size: 16px; font-weight: 700; color: var(--mogam-charcoal); margin-bottom: 4px;">중기중앙회 제조·시중노임단가 &amp; 엔지니어링 노임</div>
-                        <div style="font-size: 13.5px; color: var(--mogam-muted);">목공·금속·전기·설치 현장 기술자 M/D 단가 및 100% 초과 중복 투입 자동 탐지</div>
-                    </div>
-                    <span style="font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 700; color: var(--mogam-deep-blue);">↗</span>
+                <div class="nice-hero-bottom-tabs">
+                    <div class="nice-hero-tab-cell">{sm['col1']}</div>
+                    <div class="nice-hero-tab-cell">{sm['col2']}</div>
+                    <div class="nice-hero-tab-cell">{sm['col3']}</div>
                 </div>
-                <div class="mogam-content-row">
-                    <div>
-                        <span class="mogam-cat-tag">PUBLIC STANDARD 03 · G2B &amp; LABOR LAW</span>
-                        <div style="font-size: 16px; font-weight: 700; color: var(--mogam-charcoal); margin-bottom: 4px;">조달청 나라장터 물가정보 &amp; 근로기준법 할증 기준</div>
-                        <div style="font-size: 13.5px; color: var(--mogam-muted);">자재·디스플레이 하드웨어 조달 단가 및 야간·휴일 철거 작업 할증률 준수 여부 검증</div>
+            </div>
+
+            <div class="nice-hero-card-white">
+                <div>
+                    <div style="font-size: 15px; font-weight: 700; color: #191F28; margin-bottom: 8px;">
+                        내 기준 예산 그룹은?
                     </div>
-                    <span style="font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 700; color: var(--mogam-deep-blue);">↗</span>
+                    <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px;">
+                        <span style="font-family: 'Inter', 'Pretendard', sans-serif; font-size: 30px; font-weight: 900; color: #191F28; line-height: 1.15;">{baseline_title}</span>
+                        <a href="{anchor_href}" style="color: #667085 !important; font-size: 20px; font-weight: 700; text-decoration: none !important;">&gt;</a>
+                    </div>
                 </div>
-                <div class="mogam-content-row">
-                    <div>
-                        <span class="mogam-cat-tag">ENTERPRISE ARCHIVE · 44 KIT &amp;MEGA EXPO DB</span>
-                        <div style="font-size: 16px; font-weight: 700; color: var(--mogam-charcoal); margin-bottom: 4px;">실물 체험 키트 44종 &amp; 대형 전시 공인 정산 아카이브</div>
-                        <div style="font-size: 13.5px; color: var(--mogam-muted);">실제 제작 사진과 확정 정산 원가가 매핑된 Ground-Truth 레퍼런스 라이브러리</div>
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+                    <div style="width: 68px; height: 68px; border-radius: 50%; background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Inter', sans-serif; font-size: 28px; font-weight: 900; box-shadow: 0 6px 16px rgba(29, 78, 216, 0.25);">
+                        ₩
                     </div>
-                    <span style="font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 700; color: var(--mogam-deep-blue);">↗</span>
+                </div>
+                <div style="border-top: 1px solid #F2F4F7; padding-top: 12px; text-align: center; font-size: 13px; color: #667085; font-weight: 500;">
+                    {baseline_sub}
                 </div>
             </div>
         </div>
-    </section>
 
-    <!-- SECTION 05. TRUST & VALUE -->
-    <section class="mogam-section" id="sec-trust" style="border-bottom: none;">
-        <span class="mogam-sec-num">05 · TRUST &amp; MEASURABLE VALUE</span>
-        <h2 class="mogam-sec-title">
-            수치로 증명되는 엔터프라이즈 감리 성과와 보안 프로세스
-        </h2>
-        <div class="mogam-stat-grid">
-            <div class="mogam-stat-cell">
-                <div class="mogam-stat-num">25.6<span class="mogam-stat-unit">억+</span></div>
-                <div class="mogam-stat-label">누적 학습 키트·전시 정산 자산</div>
-                <div class="mogam-stat-sub">실제 광고주 컨펌 완료 프로젝트 원가 데이터</div>
+        <div class="nice-status-bento">
+            <div class="nice-status-card">
+                <div class="nice-floating-tooltip">예산을 보호해주세요!</div>
+                <div>
+                    <div style="font-size: 13.5px; color: #667085; font-weight: 600; margin-bottom: 4px;">과다청구 실시간 차단</div>
+                    <div style="font-size: 21px; font-weight: 800; color: #191F28;">
+                        감시 가동 중 <span style="font-size: 17px; color: #667085;">&gt;</span>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end;">
+                    <div style="width: 56px; height: 56px; border-radius: 16px; background: #EDE9FE; color: #6D28D9; display: flex; align-items: center; justify-content: center; font-size: 28px;">
+                        🛡️
+                    </div>
+                </div>
             </div>
-            <div class="mogam-stat-cell">
-                <div class="mogam-stat-num">44<span class="mogam-stat-unit">종</span></div>
-                <div class="mogam-stat-label">실물 제작 키트 표준 벤치마크</div>
-                <div class="mogam-stat-sub">실물 사진·공종별 단가 1:1 매핑 라이브러리</div>
-            </div>
-            <div class="mogam-stat-cell">
-                <div class="mogam-stat-num">6<span class="mogam-stat-unit">대</span></div>
-                <div class="mogam-stat-label">정부 공인 단가·법령 기준 연동</div>
-                <div class="mogam-stat-sub">KIDP · KOSA · KENCA · KBIZ · G2B · 근로기준법</div>
-            </div>
-            <div class="mogam-stat-cell">
-                <div class="mogam-stat-num">95<span class="mogam-stat-unit">%</span></div>
-                <div class="mogam-stat-label">견적 감리·소명 리드타임 단축</div>
-                <div class="mogam-stat-sub">수작업 4시간 이상 소요 업무를 3초 내 자동화</div>
-            </div>
-        </div>
 
-        <!-- E2E 보안 승인 및 감리 프로세스 바 -->
-        <div style="background: var(--mogam-sub-bg); border-top: 1px solid var(--mogam-charcoal); border-bottom: 1px solid var(--mogam-hairline); padding: 32px 36px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 22px;">
-                <div style="font-size: 15px; font-weight: 800; color: var(--mogam-deep-blue); letter-spacing: -0.01em;">
-                    ENTERPRISE SECURITY &amp; GOVERNANCE WORKFLOW
+            <div class="nice-status-card">
+                <div class="nice-floating-tooltip">노임을 검증해주세요!</div>
+                <div>
+                    <div style="font-size: 13.5px; color: #667085; font-weight: 600; margin-bottom: 4px;">설치·철거 100% 초과탐지</div>
+                    <div style="font-size: 21px; font-weight: 800; color: #191F28;">
+                        자동 검증 중 <span style="font-size: 17px; color: #667085;">&gt;</span>
+                    </div>
                 </div>
-                <div style="font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600; color: var(--mogam-muted);">
-                    ADMIN AUTHORIZATION GATE · {admin_email}
-                </div>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 24px;">
-                <div style="border-left: 2px solid var(--mogam-deep-blue); padding-left: 16px;">
-                    <div style="font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 800; color: var(--mogam-royal-blue); letter-spacing: 0.1em;">STEP 01</div>
-                    <div style="font-size: 15px; font-weight: 700; color: var(--mogam-charcoal); margin: 4px 0;">회원신청 및 보안서약</div>
-                    <div style="font-size: 12.5px; color: var(--mogam-muted);">성명·소속·직급·연락처·담당 프로젝트 입력</div>
-                </div>
-                <div style="border-left: 2px solid var(--mogam-deep-blue); padding-left: 16px;">
-                    <div style="font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 800; color: var(--mogam-royal-blue); letter-spacing: 0.1em;">STEP 02</div>
-                    <div style="font-size: 15px; font-weight: 700; color: var(--mogam-charcoal); margin: 4px 0;">관리자 승인 메일 자동 발송</div>
-                    <div style="font-size: 12.5px; color: var(--mogam-muted);">{admin_email} 으로 신청 정보 즉시 전송</div>
-                </div>
-                <div style="border-left: 2px solid var(--mogam-deep-blue); padding-left: 16px;">
-                    <div style="font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 800; color: var(--mogam-royal-blue); letter-spacing: 0.1em;">STEP 03</div>
-                    <div style="font-size: 15px; font-weight: 700; color: var(--mogam-charcoal); margin: 4px 0;">메일 내 원클릭 [가입 승인]</div>
-                    <div style="font-size: 12.5px; color: var(--mogam-muted);">HMAC-SHA256 암호화 서명 검증 및 자격 부여</div>
-                </div>
-                <div style="border-left: 2px solid var(--mogam-royal-blue); padding-left: 16px;">
-                    <div style="font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 800; color: var(--mogam-royal-blue); letter-spacing: 0.1em;">STEP 04</div>
-                    <div style="font-size: 15px; font-weight: 700; color: var(--mogam-charcoal); margin: 4px 0;">AI 견적감독관 전체 기능 이용</div>
-                    <div style="font-size: 12.5px; color: var(--mogam-muted);">정밀 감리 · 비전 AI · 실적 자산화 스튜디오 가동</div>
+                <div style="display: flex; justify-content: flex-end;">
+                    <div style="width: 56px; height: 56px; border-radius: 16px; background: #DBEAFE; color: #1D4ED8; display: flex; align-items: center; justify-content: center; font-size: 28px;">
+                        👷
+                    </div>
                 </div>
             </div>
-        </div>
-    </section>
 
-    <!-- SECTION 06. FINAL CTA -->
-    <section class="mogam-cta-banner" id="mogam-access-gate">
-        <div class="mogam-cta-bg" style="background-image: url('{uri_cta}');"></div>
-        <div class="mogam-cta-inner">
-            <span style="font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 700; letter-spacing: 0.18em; color: #7CC4FA; text-transform: uppercase; display: block; margin-bottom: 12px;">
-                06 · ENTERPRISE ACCESS &amp; WORKSPACE
-            </span>
-            <h2 style="color: #FFFFFF !important; font-size: clamp(1.65rem, 2.6vw, 2.35rem) !important; font-weight: 800 !important; margin: 0 0 14px 0 !important; line-height: 1.25 !important;">
-                {'승인된 정회원 보안 세션이 활성화되었습니다.' if is_authenticated else '지금 보안 인증을 완료하고 AI 견적감독관을 시작하십시오.'}
-            </h2>
-            <p style="font-size: 15px; color: rgba(255, 255, 255, 0.82); line-height: 1.7; margin: 0;">
-                {'아래 워크스페이스 또는 좌측 컨트롤 패널에서 기준 견적서와 비교 견적서를 선택하여 7대 공종 정밀 감리를 즉시 수행할 수 있습니다.' if is_authenticated else f'대외비 실행예산 및 협력사 단가 보호를 위해 관리자({admin_email})의 이메일 승인을 받은 정회원만 워크스페이스에 접속할 수 있습니다.'}
-            </p>
+            <div class="nice-banner-stack">
+                <a href="{anchor_href}" class="nice-wide-banner" style="background: #E8F1FF; border: 1px solid #D1E3FF;">
+                    <div>
+                        <div style="font-size: 13px; color: #3B5998; font-weight: 600; margin-bottom: 3px;">비전 AI 공간 예상견적 서비스</div>
+                        <div style="font-size: 18px; font-weight: 800; color: #191F28;">3D 투시도·현장 사진으로 견적 산출하기</div>
+                    </div>
+                    <div style="width: 52px; height: 52px; border-radius: 14px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 4px 10px rgba(0, 102, 255, 0.1);">
+                        📷
+                    </div>
+                </a>
+                <a href="{anchor_href}" class="nice-wide-banner" style="background: #EFEAFF; border: 1px solid #DFD5FF;">
+                    <div>
+                        <div style="font-size: 13px; color: #5B21B6; font-weight: 600; margin-bottom: 3px;">기존 기준 데이터 손실 없이</div>
+                        <div style="font-size: 18px; font-weight: 800; color: #191F28;">광고주 컨펌 확정견적서 DB 자산화하기</div>
+                    </div>
+                    <div style="width: 52px; height: 52px; border-radius: 14px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 4px 10px rgba(107, 33, 255, 0.1);">
+                        🧠
+                    </div>
+                </a>
+            </div>
         </div>
     </section>
     """
     st.markdown(clean_html(html), unsafe_allow_html=True)
 
 
-def render_mogam_footer() -> None:
-    """MOGAM 스타일의 미니멀하고 품격 있는 다크 네이비 코퍼레이트 푸터입니다."""
-    html = """
-    <footer class="mc-footer">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 32px; padding-bottom: 40px; border-bottom: 1px solid rgba(255,255,255,0.14);">
-            <div style="max-width: 560px;">
-                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-                    <span style="width: 8px; height: 22px; background: #7CC4FA; display: inline-block;"></span>
-                    <span style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF;">
-                        CHEIL AX · AI ESTIMATE SUPERVISOR
-                    </span>
+def render_middle_portal_sections(is_authenticated: bool = False) -> None:
+    """
+    3. 본문 중단:
+    - "이런 감리 서비스는 어떠세요?" 8열 스쿼클 아이콘 퀵 메뉴 (`N`, `HOT` 배지)
+    - 중단 슬림 프로모션 바 (샘플 1분 체험 안내 + 6대 공인기준 배너)
+    - "모르면 손해, 놓치면 안되는 `핵심 감리 인사이트`" 3x2 파스텔 & 비비드 퍼플 카드 그리드
+    """
+    anchor_href = "#workspace-main" if is_authenticated else "#nice-auth-section"
+
+    html = f"""
+    <section id="sec-quick-icons">
+        <h2 class="nice-section-title">이런 감리 서비스는 어떠세요?</h2>
+        <div class="nice-icon-bar">
+            <a href="{anchor_href}" class="nice-icon-item">
+                <div class="nice-squircle">🧩</div>
+                <span class="nice-icon-label">7대공종분해</span>
+            </a>
+            <a href="{anchor_href}" class="nice-icon-item">
+                <div class="nice-squircle">🚦</div>
+                <span class="nice-icon-label">신호등판정</span>
+            </a>
+            <a href="{anchor_href}" class="nice-icon-item">
+                <div class="nice-squircle">📊</div>
+                <span class="nice-icon-label">수량·단가분해</span>
+            </a>
+            <a href="{anchor_href}" class="nice-icon-item">
+                <div class="nice-squircle">👷</div>
+                <span class="nice-icon-label">노임초과탐지</span>
+            </a>
+            <a href="{anchor_href}" class="nice-icon-item">
+                <div class="nice-squircle">
+                    📷
+                    <span class="nice-badge-n">N</span>
                 </div>
-                <p style="color: rgba(255,255,255,0.68); font-size: 13.5px; line-height: 1.7; margin: 0;">
-                    제일기획 AI 견적감독관은 정부 공인 6대 물가·노임 기준(KIDP, KOSA, KENCA, KBIZ, 근로기준법, 조달청 나라장터) 및
-                    실물 제작 키트·전시 정산 아카이브를 기반으로 객관적이고 투명한 실행예산 감리 거버넌스를 제공합니다.
-                </p>
+                <span class="nice-icon-label">비전AI견적</span>
+            </a>
+            <a href="{anchor_href}" class="nice-icon-item">
+                <div class="nice-squircle">📚</div>
+                <span class="nice-icon-label">44종키트DB</span>
+            </a>
+            <a href="{anchor_href}" class="nice-icon-item">
+                <div class="nice-squircle">💬</div>
+                <span class="nice-icon-label">91건FAQ소명</span>
+            </a>
+            <a href="{anchor_href}" class="nice-icon-item">
+                <div class="nice-squircle">
+                    🏛️
+                    <span class="nice-badge-hot">HOT</span>
+                </div>
+                <span class="nice-icon-label">공문진단서</span>
+            </a>
+        </div>
+
+        <div class="nice-promo-row">
+            <div class="nice-promo-left">
+                <div>
+                    <div style="font-size: 16px; font-weight: 800; color: #191F28;">홍대점 전시 변경내역서 샘플</div>
+                    <div style="font-size: 13.5px; color: #667085; margin-top: 2px;">누락된 내역서 없이 <strong style="color: #0066FF;">1초 만에 감리 확인하기 &gt;</strong></div>
+                </div>
+                <div style="font-size: 34px;">⚡</div>
             </div>
-            <div style="display: flex; gap: 48px; flex-wrap: wrap;">
+            <div class="nice-promo-right">
                 <div>
-                    <div style="font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #7CC4FA; margin-bottom: 12px;">PLATFORM</div>
-                    <div style="font-size: 13px; color: rgba(255,255,255,0.75); line-height: 2.0;">
-                        <div>7대 공종 양식초월 감리</div>
-                        <div>비전 AI 공간 예상견적</div>
-                        <div>확정 실적 학습 스튜디오</div>
-                    </div>
+                    <div style="font-size: 13px; color: #667085; font-weight: 600;">이번 프로젝트 협상 필수</div>
+                    <div style="font-size: 19px; font-weight: 800; color: #191F28; margin-top: 2px;">소명력 높은 6대 공인 단가 기준은?</div>
                 </div>
-                <div>
-                    <div style="font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #7CC4FA; margin-bottom: 12px;">OFFICIAL DOMAINS</div>
-                    <div style="font-size: 13px; color: rgba(255,255,255,0.75); line-height: 2.0;">
-                        <div><a href="https://ax-estimate-director.onrender.com" target="_blank" style="color: rgba(255,255,255,0.85) !important;">ax-estimate-director.onrender.com ↗</a></div>
-                        <div><a href="https://ax-estimate-supervisor.onrender.com" target="_blank" style="color: rgba(255,255,255,0.85) !important;">ax-estimate-supervisor.onrender.com ↗</a></div>
-                    </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="background: #0066FF; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 6px 14px; border-radius: 10px;">KIDP · KOSA</span>
+                    <span style="background: #6B21FF; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 6px 14px; border-radius: 10px;">KBIZ · 조달청</span>
                 </div>
             </div>
         </div>
-        <div style="padding-top: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; font-family: 'Inter', sans-serif; font-size: 12px; color: rgba(255,255,255,0.5);">
-            <div>© 2026 CHEIL WORLDWIDE AX ESTIMATE GOVERNANCE. ALL RIGHTS RESERVED.</div>
-            <div>DESIGNED WITH ENTERPRISE MINIMALISM &amp; PRECISION</div>
+    </section>
+
+    <section id="sec-insights">
+        <h2 class="nice-section-title">
+            모르면 손해, 놓치면 안되는 <span style="color: #0066FF;">핵심 감리 인사이트</span>
+        </h2>
+        <div class="nice-benefit-grid">
+            <div class="nice-benefit-card" style="background: #EEF2F6; border: 1px solid #E2E8F0;">
+                <div>
+                    <div style="font-size: 12.5px; color: #667085; font-weight: 600; margin-bottom: 8px;">목공/금속/전기/사인/집기/경비</div>
+                    <div style="font-size: 19px; font-weight: 800; color: #191F28; line-height: 1.35;">
+                        협력사 견적서 제출할 때<br/>7대 공종 자동 비교리포트
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; font-size: 38px;">📋</div>
+            </div>
+
+            <div class="nice-benefit-card" style="background: #EEF4F6; border: 1px solid #E0ECEF;">
+                <div>
+                    <div style="font-size: 12.5px; color: #667085; font-weight: 600; margin-bottom: 8px;">#키트단가 #전시부스 #실적비교</div>
+                    <div style="font-size: 19px; font-weight: 800; color: #191F28; line-height: 1.35;">
+                        우리 부스와 똑같은 키트<br/>실제 정산 단가는 얼마?
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; font-size: 38px;">🏆</div>
+            </div>
+
+            <div class="nice-benefit-card" style="background: linear-gradient(135deg, #6B21FF 0%, #5815E0 100%); color: #FFFFFF; box-shadow: 0 8px 24px rgba(107, 33, 255, 0.22);">
+                <div>
+                    <div style="font-size: 12.5px; color: rgba(255,255,255,0.82); font-weight: 600; margin-bottom: 8px;">비전 AI 예상견적 예측하기</div>
+                    <div style="font-size: 19px; font-weight: 800; color: #FFFFFF; line-height: 1.35;">
+                        3D 투시도 신규로 넣으면<br/>내 예상 실행예산은?
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; font-size: 38px;">📈</div>
+            </div>
+
+            <div class="nice-benefit-card" style="background: #EDF2F8; border: 1px solid #DCE5F2;">
+                <div>
+                    <div style="font-size: 12.5px; color: #667085; font-weight: 600; margin-bottom: 8px;">무료 공공단가 적정성 조회</div>
+                    <div style="font-size: 19px; font-weight: 800; color: #191F28; line-height: 1.35;">
+                        나의 견적서 단가 적정성<br/>신호등으로 조회해보세요
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; font-size: 38px;">🧭</div>
+            </div>
+
+            <div class="nice-benefit-card" style="background: #FDF0EA; border: 1px solid #F7DFD4;">
+                <div>
+                    <div style="font-size: 12.5px; color: #667085; font-weight: 600; margin-bottom: 8px;">91건 클라이언트 FAQ 자동대응</div>
+                    <div style="font-size: 19px; font-weight: 800; color: #191F28; line-height: 1.35;">
+                        광고주 단가 소명 답변서가<br/>3초 만에 도착했습니다!
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; font-size: 38px;">🔔</div>
+            </div>
+
+            <div class="nice-benefit-card" style="background: #FDF4E3; border: 1px solid #F5E5C6;">
+                <div>
+                    <div style="font-size: 12.5px; color: #667085; font-weight: 600; margin-bottom: 8px;">맞춤 단가 조정(공문형 감리 진단서)</div>
+                    <div style="font-size: 19px; font-weight: 800; color: #191F28; line-height: 1.35;">
+                        해결되지 않는 과다 청구<br/>항목별 삭감액 정밀 진단
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; font-size: 38px;">🏛️</div>
+            </div>
+        </div>
+    </section>
+    """
+    st.markdown(clean_html(html), unsafe_allow_html=True)
+
+
+def render_bottom_benchmark_and_notice(admin_email: str = "feelingsoo@naver.com") -> None:
+    """
+    4. 본문 하단:
+    - "제일기획 표준 6대 공인 벤치마크" 5열 로열 블루 솔리드 카드
+    - `📢 알려드려요 >` 한 줄 공지사항 바
+    """
+    html = f"""
+    <section id="sec-benchmarks">
+        <h2 class="nice-section-title">제일기획 표준 공인 벤치마크</h2>
+        <div class="nice-blue5-grid">
+            <div class="nice-blue5-card">
+                <div class="nice-blue5-watermark"></div>
+                <div style="font-size: 11.5px; color: rgba(255,255,255,0.78); font-weight: 700; margin-bottom: 6px;">PUBLIC 01</div>
+                <div style="font-size: 16.5px; font-weight: 800; line-height: 1.35;">KIDP 공인<br/>산업디자인 대가기준</div>
+            </div>
+            <div class="nice-blue5-card">
+                <div class="nice-blue5-watermark"></div>
+                <div style="font-size: 11.5px; color: rgba(255,255,255,0.78); font-weight: 700; margin-bottom: 6px;">PUBLIC 02</div>
+                <div style="font-size: 16.5px; font-weight: 800; line-height: 1.35;">KOSA 공인<br/>SW기술자 평균임금</div>
+            </div>
+            <div class="nice-blue5-card">
+                <div class="nice-blue5-watermark"></div>
+                <div style="font-size: 11.5px; color: rgba(255,255,255,0.78); font-weight: 700; margin-bottom: 6px;">PUBLIC 03</div>
+                <div style="font-size: 16.5px; font-weight: 800; line-height: 1.35;">KBIZ 중소제조<br/>시중노임단가 기준</div>
+            </div>
+            <div class="nice-blue5-card">
+                <div class="nice-blue5-watermark"></div>
+                <div style="font-size: 11.5px; color: rgba(255,255,255,0.78); font-weight: 700; margin-bottom: 6px;">PUBLIC 04</div>
+                <div style="font-size: 16.5px; font-weight: 800; line-height: 1.35;">KENCA 엔지니어링<br/>기술자 노임단가</div>
+            </div>
+            <div class="nice-blue5-card">
+                <div class="nice-blue5-watermark"></div>
+                <div style="font-size: 11.5px; color: rgba(255,255,255,0.78); font-weight: 700; margin-bottom: 6px;">PUBLIC 05·06</div>
+                <div style="font-size: 16.5px; font-weight: 800; line-height: 1.35;">조달청 나라장터 및<br/>근로기준법 할증</div>
+            </div>
+        </div>
+
+        <div class="nice-notice-bar">
+            <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+                <span style="font-size: 15px; font-weight: 800; color: #191F28; display: inline-flex; align-items: center; gap: 6px;">
+                    <span>📢</span> <span>알려드려요 &gt;</span>
+                </span>
+                <span style="font-size: 14.5px; color: #667085;">
+                    2026년 정부 공인 노임단가 및 44종 실물 키트 정산 백데이터 연동·회원제 보안승인(`{admin_email}`) 적용 완료
+                </span>
+            </div>
+            <span style="font-family: 'Inter', sans-serif; font-size: 13px; color: #8B95A1; font-weight: 600;">2026.11.26</span>
+        </div>
+    </section>
+    """
+    st.markdown(clean_html(html), unsafe_allow_html=True)
+
+
+def render_page_section_header(
+    eyebrow: str,
+    title: str,
+    description: str,
+    badge_text: str = "실시간 연동",
+) -> None:
+    """상세 화면(비전 AI, 실적 학습 스튜디오, 9대 감리 탭)의 공통 헤더 카드입니다."""
+    html = f"""
+    <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 20px; padding: 26px 30px; margin-bottom: 22px; box-shadow: 0 4px 16px rgba(25, 31, 40, 0.04);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+            <span style="font-size: 12.5px; font-weight: 800; color: #0066FF; letter-spacing: 0.04em;">{eyebrow}</span>
+            <span style="background: #E8F1FF; color: #0066FF; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px;">● {badge_text}</span>
+        </div>
+        <h2 style="margin: 0 0 8px 0 !important; font-size: clamp(22px, 2.2vw, 26px) !important; font-weight: 800 !important; color: #191F28 !important;">
+            {title}
+        </h2>
+        <p style="margin: 0; font-size: 15px; color: #667085; line-height: 1.6;">
+            {description}
+        </p>
+    </div>
+    """
+    st.markdown(clean_html(html), unsafe_allow_html=True)
+
+
+def render_state_card(
+    kind: str = "empty",
+    title: str = "데이터 대기 중",
+    message: str = "",
+    sub_hint: str = "",
+) -> None:
+    """
+    로딩(loading), 빈 데이터(empty), 오류(error), 완료(success) 상태를 일관되게 표현하는 공통 상태 컴포넌트입니다.
+    """
+    palette = {
+        "empty": ("#F8FAFC", "#E5E7EB", "#0066FF", "📂"),
+        "loading": ("#EFF6FF", "#BFDBFE", "#0066FF", "⏳"),
+        "error": ("#FEF2F2", "#FECACA", "#E11D48", "🚨"),
+        "success": ("#ECFDF5", "#A7F3D0", "#059669", "✅"),
+    }
+    bg, border, accent, icon = palette.get(kind, palette["empty"])
+    hint_html = f'<div style="margin-top: 10px; font-size: 13.5px; color: {accent}; font-weight: 700;">{sub_hint}</div>' if sub_hint else ""
+    html = f"""
+    <div style="background: {bg}; border: 1.5px solid {border}; border-radius: 20px; padding: 28px 30px; margin: 16px 0 24px 0; display: flex; align-items: flex-start; gap: 18px;">
+        <div style="width: 48px; height: 48px; border-radius: 14px; background: #FFFFFF; border: 1px solid {border}; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;">
+            {icon}
+        </div>
+        <div>
+            <div style="font-size: 18px; font-weight: 800; color: #191F28; margin-bottom: 4px;">{title}</div>
+            <div style="font-size: 14.5px; color: #667085; line-height: 1.6;">{message}</div>
+            {hint_html}
+        </div>
+    </div>
+    """
+    st.markdown(clean_html(html), unsafe_allow_html=True)
+
+
+def render_mogam_full_landing_sections(admin_email: str, is_authenticated: bool = False) -> None:
+    """
+    비로그인 및 메인 포털 진입 시 상단 헤더 + 본문 상단(3열 진단 카드 & 2단 상태 카드) +
+    본문 중단(8열 아이콘 바 & 3x2 인사이트 그리드) + 본문 하단(5열 공인 벤치마크 & 알려드려요 공지 바)을 렌더링합니다.
+    """
+    render_top_portal_header(admin_email=admin_email, user=None, active_section="audit")
+    render_hero_status_section(is_authenticated=is_authenticated)
+    render_middle_portal_sections(is_authenticated=is_authenticated)
+    render_bottom_benchmark_and_notice(admin_email=admin_email)
+
+
+def render_mogam_footer(admin_email: str = "feelingsoo@naver.com") -> None:
+    """참고 사이트(NICE지키미) 하단과 동일한 클린 화이트 코퍼레이트 푸터입니다."""
+    html = f"""
+    <footer class="nice-footer-wrap">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 24px;">
+            <div>
+                <div style="display: flex; gap: 18px; flex-wrap: wrap; font-size: 13.5px; font-weight: 700; color: #191F28; margin-bottom: 16px;">
+                    <span>서비스소개</span>
+                    <span style="color: #0066FF;">대외비보안처리방침</span>
+                    <span>이용약관</span>
+                    <span>6대공인단가기준고시</span>
+                    <span>저작권정책</span>
+                    <span>사이트맵</span>
+                </div>
+                <div style="font-size: 12.5px; color: #667085; line-height: 1.7;">
+                    제일기획 AX 견적감독관 &nbsp;|&nbsp; 6대 공공기준(KIDP · KOSA · KENCA · KBIZ · 조달청 나라장터 · 근로기준법) 및 25.6억 44종 실물 키트 정산 아카이브 연동<br/>
+                    공식 서비스 도메인: <a href="https://ax-estimate-director.onrender.com" target="_blank" style="color: #667085 !important; text-decoration: underline !important;">ax-estimate-director.onrender.com</a> &nbsp;|&nbsp;
+                    <a href="https://ax-estimate-supervisor.onrender.com" target="_blank" style="color: #667085 !important; text-decoration: underline !important;">ax-estimate-supervisor.onrender.com</a><br/>
+                    COPYRIGHT(C) 2026 CHEIL WORLDWIDE AX ESTIMATE GOVERNANCE. ALL RIGHTS RESERVED.
+                </div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 13px; font-weight: 700; color: #667085; margin-bottom: 4px;">감리 보안 승인센터</div>
+                <div style="font-family: 'Inter', 'Pretendard', sans-serif; font-size: 22px; font-weight: 900; color: #191F28; letter-spacing: -0.02em;">
+                    24/7 AI GOVERNANCE
+                </div>
+                <div style="font-size: 13px; color: #0066FF; font-weight: 700; margin-top: 2px;">{admin_email}</div>
+            </div>
         </div>
     </footer>
     """

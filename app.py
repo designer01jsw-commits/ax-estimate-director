@@ -54,8 +54,12 @@ from auditor.auth_ui import enforce_authentication_gate
 from auditor.mogam_theme import (
     clean_html,
     get_mogam_global_css,
-    get_asset_data_uri,
-    render_mogam_full_landing_sections,
+    render_top_portal_header,
+    render_hero_status_section,
+    render_middle_portal_sections,
+    render_bottom_benchmark_and_notice,
+    render_page_section_header,
+    render_state_card,
     render_mogam_footer,
 )
 from auditor.schema import (
@@ -66,17 +70,17 @@ from auditor.schema import (
     APPROVAL_UNCONFIRMED
 )
 
-# 페이지 설정 (로그인 전에는 내부 시스템 타이틀 및 사이드바 비노출)
+# 페이지 설정 (로그인 전에는 보안 인증 타이틀 및 사이드바 접힘)
 _is_authed = bool(isinstance(st.session_state.get("authenticated_user"), dict) and st.session_state.get("authenticated_user", {}).get("status") == "approved")
 st.set_page_config(
-    page_title="CHEIL AX · AI 견적감독관 — Enterprise Cost Governance" if _is_authed else "CHEIL AX · AI 견적감독관 (MOGAM Corporate Edition)",
-    page_icon="🏛️",
+    page_title="CHEIL 지키미 · AI 견적감독관 — 정밀 견적감리 플랫폼" if _is_authed else "CHEIL 지키미 · AI 견적감독관 — 회원 전용 보안 포털",
+    page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded" if _is_authed else "collapsed"
 )
 
 
-# MOGAM Corporate Minimalist Design System
+# NICE지키미 레퍼런스 기반 통합 디자인 시스템 CSS
 st.markdown(get_mogam_global_css(), unsafe_allow_html=True)
 
 
@@ -99,45 +103,16 @@ def get_workbook_sheet_names(file_path: str):
         return []
 
 def main():
-    # 0. 최상단 보안 접근통제 게이트 (미인증 시 MOGAM 6대 섹션 공식 랜딩 페이지 + 로그인/가입승인 게이트 렌더링)
+    # 0. 최상단 보안 접근통제 게이트 (비로그인 시 NICE지키미 스타일 메인 포털 + 로그인/가입승인 게이트 노출)
     if not enforce_authentication_gate():
         return
 
-    uri_hero = get_asset_data_uri("hero_main.jpg")
-    st.markdown(
-        clean_html(
-            f"""
-            <header class="mogam-header" style="margin-bottom: 0;">
-                <div class="mogam-logo-group">
-                    <span class="mogam-logo-mark"></span>
-                    <span class="mogam-logo-title">CHEIL AX</span>
-                    <span class="mogam-logo-sub">AI ESTIMATE SUPERVISOR · WORKSPACE</span>
-                </div>
-                <div class="mogam-nav-links">
-                    <span style="font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #0052CC;">● VERIFIED ENTERPRISE SESSION</span>
-                    <a href="https://ax-estimate-director.onrender.com" target="_blank" class="mogam-nav-item">DIRECTOR ↗</a>
-                    <a href="https://ax-estimate-supervisor.onrender.com" target="_blank" class="mogam-nav-item">SUPERVISOR ↗</a>
-                </div>
-            </header>
-            <section style="position: relative; overflow: hidden; background: #071A33; padding: clamp(36px, 5vw, 60px) clamp(28px, 4.5vw, 60px); margin-bottom: 36px;">
-                <div style="position: absolute; inset: 0; background-image: url('{uri_hero}'); background-size: cover; background-position: center; opacity: 0.34; animation: mogamHeroZoom 20s ease-out forwards;"></div>
-                <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7,26,51,0.92) 0%, rgba(0,44,95,0.68) 100%);"></div>
-                <div style="position: relative; z-index: 2; max-width: 960px;">
-                    <div style="font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 700; letter-spacing: 0.2em; color: #7CC4FA; margin-bottom: 12px;">
-                        BEYOND ESTIMATE, AI GOVERNANCE WORKSPACE
-                    </div>
-                    <h1 style="color: #FFFFFF !important; font-size: clamp(1.85rem, 3.2vw, 2.85rem) !important; font-weight: 800 !important; margin: 0 0 14px 0 !important; letter-spacing: -0.03em !important;">
-                        제일기획 AI 견적감독관 — 통합 감리 워크스페이스
-                    </h1>
-                    <p style="color: rgba(255,255,255,0.82); font-size: 15px; line-height: 1.68; margin: 0;">
-                        7대 표준 공종 양식초월 자동분해 · 정부 공인 6대 물가·노임 소명 · 25.6억 44종 실물 키트 벤치마크 · 비전 AI 공간 예상견적 시스템
-                    </p>
-                </div>
-            </section>
-            """
-        ),
-        unsafe_allow_html=True,
-    )
+    curr_user = st.session_state.get("authenticated_user", {})
+    curr_mode = st.session_state.get("app_main_mode", "⚖️ 기준 견적서 정밀 감리 & 진단")
+    active_sec = "vision" if "비전 AI" in curr_mode else ("learning" if "자산화" in curr_mode else "audit")
+
+    # 1. 상단 공통 헤더 (브랜드 로고, 주요 메뉴, 계정 및 보조 메뉴)
+    render_top_portal_header(user=curr_user, active_section=active_sec)
 
     # 1. 프로젝트 목록 로드
     projects, prj_warnings = load_projects()
@@ -379,114 +354,60 @@ def main():
             rev_file_input = str(sample_path)
             rev_file_name = sample_path.name
 
-    # 기준 파일 검증
+    # 기준 파일 검증 (빈 데이터 상태 디자인 적용)
     if not orig_file_input:
-        if target_supply_mode == "📂 [듀얼 직접 업로드] 기준 견적서 & 비교 견적서 2개 모두 직접 업로드":
-            st.markdown('''<div class="mc-stadium-card" style="padding: 32px 36px; margin: 18px 0 28px 0; border: 1.5px solid rgba(207, 69, 0, 0.4); background: var(--surface-lifted); box-shadow: var(--shadow-cushion);">
-<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
-<div style="display: flex; align-items: center; gap: 14px;">
-<span style="font-size: 32px;">📂</span>
-<div>
-<div class="mc-eyebrow" style="margin-bottom: 4px;"><span class="mc-eyebrow-dot"></span><span>DUAL ESTIMATE UPLOAD MODE</span></div>
-<h3 style="margin: 0; font-size: 20px; font-weight: 700; color: var(--ink-black);">기준 견적서 & 비교 견적서 듀얼 업로드 대기</h3>
-<div style="font-size: 13.5px; color: var(--slate-gray); margin-top: 3px;">좌측 사이드바 [2단계]에서 <strong>1️⃣ 기준 견적서</strong>와 <strong>2️⃣ 비교 견적서</strong> 엑셀 파일 2개를 모두 업로드해 주세요.</div>
-</div>
-</div>
-<span class="mc-pill-chip mc-chip-orange" style="font-size: 12px; font-weight: 600;">● 파일 공급 대기 중</span>
-</div>
-</div>''', unsafe_allow_html=True)
-        else:
-            st.info("💡 사이드바 [1단계]에서 기준견적서 프로젝트를 선택하거나 기준 견적서 XLSX를 업로드해 주세요.")
+        render_hero_status_section(
+            is_authenticated=True,
+            score_val="?",
+            baseline_title="기준 파일 대기",
+            baseline_sub="좌측 사이드바 [1단계]에서 기준 견적서를 선택하거나 업로드해 주세요.",
+            target_title="듀얼 업로드 모드" if target_supply_mode == "📂 [듀얼 직접 업로드] 기준 견적서 & 비교 견적서 2개 모두 직접 업로드" else "기준 견적서 선택",
+            target_sub="1️⃣ 기준 견적서와 2️⃣ 비교 견적서 파일(.xlsx) 공급 대기 중",
+        )
+        render_state_card(
+            kind="empty",
+            title="기준 견적서 및 비교 견적서 파일 공급 대기 중",
+            message="좌측 사이드바에서 기준 견적서와 비교할 신규 견적서(.xlsx)를 업로드하시거나, 아래 버튼을 눌러 준비된 실적 샘플로 즉시 체험해 보세요.",
+            sub_hint="💡 샘플 파일로 체험하면 엑셀 파일 없이도 9대 정밀 감리 리포트를 1초 만에 확인할 수 있습니다.",
+        )
+        if st.button("⚡ 홍대점 전시 샘플 견적서로 지금 즉시 감리 체험하기", type="primary", use_container_width=True, key="btn_quick_sample_dual"):
+            st.session_state["target_supply_mode_radio"] = "⚡ 준비된 실적 샘플로 빠른 체험"
+            st.session_state["use_sample_change"] = True
+            st.rerun()
+        render_middle_portal_sections(is_authenticated=True)
+        render_bottom_benchmark_and_notice()
+        render_mogam_footer()
         return
 
-    # 대조 파일 미공급 시 메인 화면: 대조 방법 및 3단계 프로세스 디자인화 연출 (중앙화면 업로더 배제)
+    # 비교 견적서 미공급 시: NICE지키미 스타일 메인 화면 (본문 상단 3열 진단 카드 + 주요 실행 버튼 + 본문 중단 8열 아이콘·3x2 카드 + 본문 하단 벤치마크·공지)
     if not rev_file_input:
-        if target_supply_mode == "📂 [듀얼 직접 업로드] 기준 견적서 & 비교 견적서 2개 모두 직접 업로드":
-            status_chip = '<span class="mc-pill-chip mc-chip-green" style="font-size: 12px; font-weight: 600;">● 1단계 기준 파일 장착 완료</span>'
-            eyebrow_text = "STEP 1 BASELINE LOADED"
-            main_title = f"1️⃣ 기준 견적서 장착 완료: {orig_file_name}"
-            sub_title = "좌측 사이드바 [2단계]의 <strong>2️⃣ 비교 견적서</strong> 파일을 마저 업로드하시면 7대 공종 양식초월 정규화 및 감리가 즉시 실행됩니다."
-        else:
-            status_chip = '<span class="mc-pill-chip mc-chip-orange" style="font-size: 12px; font-weight: 600;">● 기준가이드 장착됨</span>'
-            eyebrow_text = "ACTIVE BASELINE DATASET"
-            main_title = "광고주 컨펌 기준가이드 준비 완료"
-            sub_title = "대조할 신규 견적서를 공급하시면 7대 공종 양식초월 정규화 및 실시간 단가·인건비 대조가 즉시 시작됩니다."
+        b_budget_str = f"₩{selected_proj['total_budget']/1e8:.1f}억 확정" if (selected_proj and selected_proj.get("total_budget")) else selected_proj.get("name", "공인 기준가이드")[:12]
+        render_hero_status_section(
+            is_authenticated=True,
+            score_val="?",
+            sub_metrics={"col1": f"기준: {proj_id}", "col2": "7대 공종 대기", "col3": "6대 공인단가"},
+            baseline_title=b_budget_str,
+            baseline_sub=f"기준 장착 완료: {orig_file_name} ({selected_proj.get('client', '제일기획')})",
+            target_title="신규 견적서 등록하기",
+            target_sub="좌측 사이드바 [2단계]에서 비교할 엑셀(.xlsx) 업로드 또는 샘플 실행",
+        )
 
-        st.markdown(f"""<div class="mc-stadium-card" style="padding: 32px 36px; margin: 18px 0 28px 0; border: 1.5px solid rgba(207, 69, 0, 0.3); background: var(--surface-lifted); box-shadow: var(--shadow-cushion);">
-<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
-<div style="display: flex; align-items: center; gap: 14px;">
-<span style="font-size: 30px;">⚖️</span>
-<div>
-<div class="mc-eyebrow" style="margin-bottom: 4px;"><span class="mc-eyebrow-dot"></span><span>{eyebrow_text}</span></div>
-<h3 style="margin: 0; font-size: 20px; font-weight: 700; color: var(--ink-black);">{main_title}</h3>
-<div style="font-size: 13.5px; color: var(--slate-gray); margin-top: 3px;">{sub_title}</div>
-</div>
-</div>
-{status_chip}
-</div>
-<div style="background: var(--white); border: 1.5px solid var(--border-stone); border-radius: 20px; padding: 18px 24px; box-shadow: var(--shadow-card);">
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; font-size: 13.5px;">
-<div><span style="color: var(--slate-gray);">기준 프로젝트:</span> <strong style="color: var(--ink-black); margin-left: 6px;">{selected_proj.get('name', '기준견적서')}</strong></div>
-<div><span style="color: var(--slate-gray);">기준 파일명:</span> <code style="background: var(--canvas-stone); padding: 3px 8px; border-radius: 6px; color: var(--ink-black); margin-left: 6px;">{orig_file_name}</code></div>
-<div><span style="color: var(--slate-gray);">발주처 / 베뉴:</span> <strong style="color: var(--ink-black); margin-left: 6px;">{selected_proj.get('client', '-')} / {selected_proj.get('site', '-')}</strong></div>
-<div><span style="color: var(--slate-gray);">통화 / 상태:</span> <strong style="color: var(--ink-black); margin-left: 6px;">{currency}</strong> · <span style="color: #0E7C57; font-weight: 700;">{selected_proj.get('status', '광고주 컨펌 완료')} ✅</span></div>
-</div>
-</div>
-</div>""", unsafe_allow_html=True)
-
-        # MOGAM 스타일 코퍼레이트 비주얼 쇼케이스 (SECTION 02 ~ SECTION 05)
-        uri_intro = get_asset_data_uri("brand_intro.jpg")
-        uri_audit = get_asset_data_uri("service_audit.jpg")
-        uri_vision = get_asset_data_uri("service_vision.jpg")
-        uri_asset = get_asset_data_uri("service_asset.jpg")
+        # 첫 화면 핵심 상태 요약 및 주요 실행 버튼 바
         st.markdown(
             clean_html(
                 f"""
-                <section class="mogam-section" style="padding-top: 28px;">
-                    <span class="mogam-sec-num">AUDIT EXECUTION ARCHITECTURE</span>
-                    <h2 class="mogam-sec-title">3단계 엔드투엔드(E2E) 정밀 감리 프로세스 및 방법론</h2>
-                    <div class="mogam-service-grid" style="margin-top: 32px;">
-                        <div class="mogam-service-item">
-                            <div class="mogam-img-frame" style="aspect-ratio: 4 / 3; margin-bottom: 20px;">
-                                <img src="{uri_audit}" alt="Step 01 Baseline & 7-Category Normalization" />
-                            </div>
-                            <span class="mogam-service-idx">STEP 01 · BASELINE &amp; 7-CATEGORY</span>
-                            <div class="mogam-service-name">기준 가이드 확정 및 7대 공종 정규화</div>
-                            <p class="mogam-service-desc">
-                                좌측 사이드바 [1단계]에서 광고주 컨펌 완료 프로젝트를 선택하고, 상이한 시트 구조를 목공사·금속·전기·도장·사인·집기·경비의 7대 표준 체계로 정규화합니다.
-                            </p>
+                <div id="workspace-main" style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 20px; padding: 24px 28px; margin-bottom: 18px; box-shadow: 0 4px 16px rgba(25, 31, 40, 0.04);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+                        <div>
+                            <span style="font-size: 12.5px; font-weight: 800; color: #0066FF;">현재 장착된 기준 가이드 (STEP 01 완료)</span>
+                            <div style="font-size: 20px; font-weight: 800; color: #191F28; margin-top: 2px;">{selected_proj.get('name', '기준 견적서')}</div>
                         </div>
-                        <div class="mogam-service-item">
-                            <div class="mogam-img-frame" style="aspect-ratio: 4 / 3; margin-bottom: 20px;">
-                                <img src="{uri_vision}" alt="Step 02 Target Estimate Supply & Vision AI" />
-                            </div>
-                            <span class="mogam-service-idx">STEP 02 · ESTIMATE SUPPLY &amp; BENCHMARK</span>
-                            <div class="mogam-service-name">신규 견적서 공급 및 6대 공인기준 대조</div>
-                            <p class="mogam-service-desc">
-                                좌측 사이드바 [2단계]에서 진단받을 신규 견적서(.xlsx)를 업로드하면 KIDP·KOSA·KENCA·KBIZ·조달청·근로기준법 및 44종 키트 실적 DB와 실시간 교차 검증합니다.
-                            </p>
-                        </div>
-                        <div class="mogam-service-item">
-                            <div class="mogam-img-frame" style="aspect-ratio: 4 / 3; margin-bottom: 20px;">
-                                <img src="{uri_asset}" alt="Step 03 Traffic Light Judgment & Report" />
-                            </div>
-                            <span class="mogam-service-idx">STEP 03 · AI DIAGNOSTICS &amp; GOVERNANCE</span>
-                            <div class="mogam-service-name">3단계 신호등 판정 및 공식 소명서 발행</div>
-                            <p class="mogam-service-desc">
-                                수량·단가 효과 요인 분해, 투입률 100% 초과 인력 탐지, 과다 청구 삭감 권고액 산출 및 91종 FAQ 기반 공문형 감리 진단서를 즉시 생성합니다.
-                            </p>
-                        </div>
+                        <span class="mc-pill-chip mc-chip-green">● 기준가이드 장착 완료 ({orig_file_name})</span>
                     </div>
-                </section>
-                <div style="background: #F8F9FB; border-top: 2px solid #002C5F; border-bottom: 1px solid #E5E8EB; padding: 28px 32px; margin: 28px 0 20px 0;">
-                    <div style="font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; color: #0052CC; margin-bottom: 6px;">
-                        QUICK START EXPERIENCE
-                    </div>
-                    <div style="font-size: 18px; font-weight: 800; color: #111827; margin-bottom: 6px;">
-                        테스트용 신규 견적서 파일 없이 지금 즉시 9대 정밀 감리 모듈을 체험해 보십시오.
-                    </div>
-                    <div style="font-size: 14px; color: #4B5563;">
-                        아래 버튼을 클릭하면 실제 홍대점 전시 공사 변경 내역서 샘플이 즉시 로드되어 AI 감리 리포트가 가동됩니다.
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; background: #F6F7F9; padding: 14px 18px; border-radius: 14px; font-size: 14px; color: #667085;">
+                        <div>발주처 / 베뉴: <strong style="color: #191F28;">{selected_proj.get('client', '-')} / {selected_proj.get('site', '-')}</strong></div>
+                        <div>통화 / 승인상태: <strong style="color: #191F28;">{currency} · {selected_proj.get('status', '광고주 컨펌 완료')}</strong></div>
+                        <div>다음 할 일: <strong style="color: #0066FF;">신규 비교 견적서 업로드 또는 샘플 즉시 실행</strong></div>
                     </div>
                 </div>
                 """
@@ -494,19 +415,41 @@ def main():
             unsafe_allow_html=True,
         )
 
-        if st.button("⚡ 홍대점 전시 샘플 견적서로 지금 즉시 감리 체험하기", type="primary", use_container_width=True, key="btn_quick_sample_experience"):
-            st.session_state["use_sample_change"] = True
-            st.rerun()
+        col_act1, col_act2, col_act3 = st.columns([1.4, 1, 1])
+        with col_act1:
+            if st.button("⚡ 홍대점 전시 샘플 견적서로 1초 만에 정밀 감리 실행하기", type="primary", use_container_width=True, key="btn_quick_sample_experience"):
+                st.session_state["use_sample_change"] = True
+                st.rerun()
+        with col_act2:
+            if st.button("📷 비전 AI 투시도 예상견적 산출기 열기", use_container_width=True, key="btn_jump_vision"):
+                st.session_state["app_main_mode"] = "📷 비전 AI 이미지 예상견적 산출기"
+                st.rerun()
+        with col_act3:
+            if st.button("🧠 과거 확정 실적 DB 학습 스튜디오 열기", use_container_width=True, key="btn_jump_learning"):
+                st.session_state["app_main_mode"] = "🧠 과거 실적 자산화 & AI 학습 스튜디오"
+                st.rerun()
 
-        if not rev_file_input:
-            return
+        st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
+
+        # 3. 본문 중단: 자주 사용하는 8열 아이콘 메뉴 + 3x2 핵심 감리 인사이트 카드
+        render_middle_portal_sections(is_authenticated=True)
+
+        # 4. 본문 하단: 5열 공인 벤치마크 + 알려드려요 공지 바 + 화이트 푸터
+        render_bottom_benchmark_and_notice()
+        render_mogam_footer()
+        return
 
     # 워크북 안전 로드
     try:
         wb_orig = load_workbook_safe(orig_file_input, orig_file_name)
         wb_rev = load_workbook_safe(rev_file_input, rev_file_name)
     except Exception as e:
-        st.error(f"❌ 엑셀 파일 로드 실패: {str(e)}")
+        render_state_card(
+            kind="error",
+            title="엑셀 파일 로드 실패",
+            message=f"업로드된 견적서 파일을 읽는 중 오류가 발생했습니다: {str(e)}",
+            sub_hint="파일이 손상되었거나 암호가 걸려 있는지 확인 후 표준 .xlsx 형식으로 다시 업로드해 주세요.",
+        )
         return
 
     # 4. 동일 시트명 자동 감지 및 시트 매칭 UI (핵심 해결책)
@@ -670,6 +613,26 @@ def main():
             it["신호등"] = tl_status
             it["판정근거"] = tl_desc
             it["비싼이유_설명"] = explain_cost_difference(it, currency)
+
+        # 실시간 견적 적정성 점수 산출 (NICE지키미 상단 3열 진단 카드 연동)
+        total_cnt = max(1, len(analyzed_estimates))
+        ok_cnt = sum(1 for it in analyzed_estimates if "🟢" in it.get("신호등", ""))
+        warn_cnt = sum(1 for it in analyzed_estimates if "🟡" in it.get("신호등", ""))
+        live_score = max(45, min(99, int(round(((ok_cnt * 1.0 + warn_cnt * 0.65) / total_cnt) * 100))))
+
+        render_hero_status_section(
+            is_authenticated=True,
+            score_val=str(live_score),
+            sub_metrics={
+                "col1": f"적정 {ok_cnt}건",
+                "col2": f"검토 {summary['검토필요건수']}건",
+                "col3": f"차이 {format_currency(summary['차이총액'], currency)}",
+            },
+            baseline_title=format_currency(summary["최초총액"], currency),
+            baseline_sub=f"기준 시트: {orig_file_name} ({sheet_orig_selected})",
+            target_title=f"비교: {format_currency(summary['변경총액'], currency)}",
+            target_sub=f"진단 시트: {rev_file_name} ({sheet_rev_selected})",
+        )
 
         # 현재 대조 중인 시트 안내
         st.markdown(f"""<div style="display: flex; align-items: center; justify-content: space-between; background: var(--surface-lifted); border: 1.5px solid var(--border-stone); border-radius: 20px; padding: 14px 24px; margin-bottom: 24px; box-shadow: var(--shadow-card); flex-wrap: wrap; gap: 12px;">
@@ -1213,7 +1176,9 @@ def main():
             st.code(traceback.format_exc())
 
 
-    # MOGAM Corporate Footer
+    # 4. 본문 하단: 공인 벤치마크 요약 · 공지사항 · 클린 화이트 푸터
+    st.markdown('<div style="height: 32px;"></div>', unsafe_allow_html=True)
+    render_bottom_benchmark_and_notice()
     render_mogam_footer()
 
 if __name__ == "__main__":

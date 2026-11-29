@@ -1,12 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-제일기획 AX 견적감독관 — MOGAM(https://www.mogam.re.kr/) 스타일 코퍼레이트 랜딩 & 회원가입·관리자 이메일 승인 UI (auth_ui.py)
-
-워크플로우:
-1. [회원신청] 사용자 정보(성명, 직급, 소속 부서/팀, 연락처, 이메일, 비밀번호, 신청사유) 입력 및 보안 서약 동의
-2. [가입신청] 제출 즉시 관리자(feelingsoo@naver.com)에게 신청인 작성 정보 표 및 원클릭 [가입 승인 / 반려] 링크 자동 메일 발송
-3. [관리자 인증] 관리자가 수신한 이메일에서 [✅ 가입 승인하기] 버튼 클릭 시 즉시 승인 처리 (또는 관리자 콘솔에서 승인)
-4. [사이트 이용] 승인 완료된 계정으로 로그인해야만 두 사이트 모두 내부 견적 데이터 및 AI 감리 기능 접근 가능
+제일기획 AX 견적감독관 — NICE지키미(https://www.credit.co.kr/ib20/mnu/BZWMAN00001) 스타일
+메인 포털 화면 & 회원가입·관리자 이메일 승인 UI (auth_ui.py)
 """
 
 import urllib.parse
@@ -29,8 +24,12 @@ from auditor.auth import (
 )
 from auditor.mogam_theme import (
     clean_html as _clean_html,
-    render_mogam_full_landing_sections,
+    render_top_portal_header,
+    render_hero_status_section,
+    render_middle_portal_sections,
+    render_bottom_benchmark_and_notice,
     render_mogam_footer,
+    render_state_card,
 )
 
 
@@ -73,8 +72,8 @@ def _render_email_action_screen(action: str, payload: str, sig: str) -> None:
         ok, msg, record = st.session_state[cache_key]
 
     is_approve = (action == "approve")
-    badge_color = "#002C5F" if (ok and is_approve) else ("#DC2626" if not ok else "#B45309")
-    badge_bg = "#EBF3FA" if (ok and is_approve) else "#FEF2F2"
+    badge_color = "#0066FF" if (ok and is_approve) else ("#E11D48" if not ok else "#D97706")
+    badge_bg = "#E8F1FF" if (ok and is_approve) else "#FEF2F2"
     icon_str = "✅" if (ok and is_approve) else ("🚫" if ok else "⚠️")
     title_str = (
         "관리자 이메일 원클릭 [가입 승인] 완료"
@@ -85,19 +84,19 @@ def _render_email_action_screen(action: str, payload: str, sig: str) -> None:
     detail_html = ""
     if record:
         detail_html = f"""
-        <div style="background: #F8F9FB; border-top: 2px solid #002C5F; border-bottom: 1px solid #E5E8EB; padding: 24px 28px; margin-bottom: 28px;">
-            <div style="font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; color: #0052CC; margin-bottom: 14px;">
-                APPLICANT PROFILE &amp; AUTHORIZATION RECORD
+        <div style="background: #F6F7F9; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px 26px; margin-bottom: 24px;">
+            <div style="font-size: 13px; font-weight: 800; color: #0066FF; margin-bottom: 12px;">
+                신청인 상세 정보 및 승인 처리 내역
             </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; font-size: 14px;">
-                <div><span style="color: #6B7280;">성명 / 직급:</span> <strong style="color: #111827; margin-left: 6px;">{record.get('name', '-')} ({record.get('position', '프로')})</strong></div>
-                <div><span style="color: #6B7280;">소속 부서/팀:</span> <strong style="color: #111827; margin-left: 6px;">{record.get('department', '-')}</strong></div>
-                <div><span style="color: #6B7280;">연락처:</span> <strong style="color: #111827; margin-left: 6px;">{record.get('phone', '-')}</strong></div>
-                <div><span style="color: #6B7280;">이메일(ID):</span> <strong style="color: #0052CC; margin-left: 6px;">{record.get('email', '-')}</strong></div>
-                <div><span style="color: #6B7280;">신청 사유:</span> <strong style="color: #111827; margin-left: 6px;">{record.get('reason', '-')}</strong></div>
-                <div><span style="color: #6B7280;">최종 상태:</span> <strong style="color: {badge_color}; margin-left: 6px;">{record.get('status', '').upper()}</strong></div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; font-size: 14.5px;">
+                <div><span style="color: #667085;">성명 / 직급:</span> <strong style="color: #191F28; margin-left: 6px;">{record.get('name', '-')} ({record.get('position', '프로')})</strong></div>
+                <div><span style="color: #667085;">소속 부서/팀:</span> <strong style="color: #191F28; margin-left: 6px;">{record.get('department', '-')}</strong></div>
+                <div><span style="color: #667085;">연락처:</span> <strong style="color: #191F28; margin-left: 6px;">{record.get('phone', '-')}</strong></div>
+                <div><span style="color: #667085;">이메일(ID):</span> <strong style="color: #0066FF; margin-left: 6px;">{record.get('email', '-')}</strong></div>
+                <div><span style="color: #667085;">신청 사유:</span> <strong style="color: #191F28; margin-left: 6px;">{record.get('reason', '-')}</strong></div>
+                <div><span style="color: #667085;">최종 상태:</span> <strong style="color: {badge_color}; margin-left: 6px;">{record.get('status', '').upper()}</strong></div>
             </div>
-            <div style="margin-top: 16px; font-size: 12.5px; color: #4B5563; line-height: 1.65;">
+            <div style="margin-top: 14px; font-size: 13px; color: #667085; line-height: 1.6;">
                 • 승인 시각: {record.get('approved_at') or '-'} (승인자: {record.get('approved_by') or ADMIN_EMAIL})<br/>
                 • 이제 해당 회원은 두 공식 사이트(<strong>ax-estimate-director</strong> 및 <strong>ax-estimate-supervisor</strong>)에서 모두 로그인하여 시스템을 이용할 수 있습니다.
             </div>
@@ -107,19 +106,19 @@ def _render_email_action_screen(action: str, payload: str, sig: str) -> None:
     st.markdown(
         _clean_html(
             f"""
-            <div style="max-width: 820px; margin: 48px auto; padding: 48px 52px; border: 1px solid #E5E8EB; border-top: 4px solid {badge_color}; background: #FFFFFF;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
-                    <span style="font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; color: #0052CC;">
-                        ADMIN EMAIL ONE-CLICK AUTHORIZATION
+            <div style="max-width: 780px; margin: 36px auto; padding: 36px 40px; border: 1px solid #E5E7EB; border-radius: 20px; background: #FFFFFF; box-shadow: 0 4px 16px rgba(25, 31, 40, 0.04);">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+                    <span style="font-size: 12.5px; font-weight: 800; color: #0066FF;">
+                        관리자 이메일 원클릭 인증센터
                     </span>
-                    <span style="background: {badge_bg}; color: {badge_color}; padding: 5px 14px; font-size: 12px; font-weight: 700;">
+                    <span style="background: {badge_bg}; color: {badge_color}; padding: 5px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 800;">
                         {icon_str} {'승인 완료 (APPROVED)' if (ok and is_approve) else ('반려 처리됨 (REJECTED)' if ok else '검증 오류')}
                     </span>
                 </div>
-                <h2 style="margin: 0 0 14px 0; font-size: 28px; font-weight: 800; color: #111827; letter-spacing: -0.03em;">
+                <h2 style="margin: 0 0 12px 0 !important; font-size: 26px !important; font-weight: 800 !important; color: #191F28 !important;">
                     {title_str}
                 </h2>
-                <p style="font-size: 15px; color: #374151; line-height: 1.68; margin-bottom: 28px;">
+                <p style="font-size: 15.5px; color: #667085; line-height: 1.65; margin-bottom: 24px;">
                     {msg}
                 </p>
                 {detail_html}
@@ -131,7 +130,7 @@ def _render_email_action_screen(action: str, payload: str, sig: str) -> None:
 
     col1, col2, col3 = st.columns([1, 2, 1])
     with col2:
-        if st.button("로그인 및 메인 워크스페이스로 이동 →", type="primary", use_container_width=True):
+        if st.button("로그인 및 메인 화면으로 이동", type="primary", use_container_width=True):
             _clear_query_params()
             st.rerun()
 
@@ -139,18 +138,18 @@ def _render_email_action_screen(action: str, payload: str, sig: str) -> None:
 def render_sidebar_auth_Widget(user: Dict[str, Any]) -> None:
     """로그인 완료 후 좌측 사이드바 상단에 표시되는 인증 회원 정보 및 관리자 승인 콘솔입니다."""
     is_admin = (user.get("role") == "admin") or (user.get("email", "").lower() == ADMIN_EMAIL.lower())
-    role_badge = "ADMIN GOVERNANCE" if is_admin else "VERIFIED MEMBER"
+    role_badge = "🛡️ 총괄 관리자" if is_admin else "✅ 승인 정회원"
 
     st.sidebar.markdown(
         _clean_html(
             f"""
-            <div style="background: #FFFFFF; border: 1px solid #E5E8EB; border-top: 3px solid #002C5F; padding: 16px 18px; margin-bottom: 12px;">
+            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 16px 18px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(25, 31, 40, 0.03);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <span style="font-family: 'Inter', sans-serif; font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; color: #002C5F; background: #EBF3FA; padding: 3px 9px;">{role_badge}</span>
-                    <span style="font-family: 'Inter', sans-serif; font-size: 10.5px; font-weight: 700; color: #0052CC;">● ACTIVE</span>
+                    <span style="font-size: 11.5px; font-weight: 800; color: #0066FF; background: #E8F1FF; padding: 3px 10px; border-radius: 999px;">{role_badge}</span>
+                    <span style="font-size: 11.5px; font-weight: 700; color: #059669;">● 접속 중</span>
                 </div>
-                <div style="font-size: 15px; font-weight: 800; color: #111827;">{user.get('name', '회원')} <span style="font-size: 12px; font-weight: 500; color: #6B7280;">({user.get('department', '-')})</span></div>
-                <div style="font-size: 12px; color: #4B5563; margin-top: 3px;">{user.get('email', '')}</div>
+                <div style="font-size: 15.5px; font-weight: 800; color: #191F28;">{user.get('name', '회원')} <span style="font-size: 12.5px; font-weight: 500; color: #667085;">({user.get('department', '-')})</span></div>
+                <div style="font-size: 12.5px; color: #667085; margin-top: 2px;">{user.get('email', '')}</div>
             </div>
             """
         ),
@@ -175,11 +174,11 @@ def render_sidebar_auth_Widget(user: Dict[str, Any]) -> None:
                     st.markdown(
                         _clean_html(
                             f"""
-                            <div style="background:#F8F9FB; border:1px solid #CBD5E1; border-left:3px solid #002C5F; padding:10px 12px; margin-bottom:8px; font-size:12.5px;">
-                                <strong style="color:#111827;">{pm.get('name')}</strong> <span style="color:#4B5563;">({pm.get('department')} / {pm.get('position', '프로')})</span><br/>
-                                <span style="color:#0052CC; font-weight:700;">{em}</span> · {pm.get('phone', '-')}<br/>
-                                <span style="color:#374151;">사유: {pm.get('reason', '-')}</span><br/>
-                                <span style="color:#6B7280; font-size:11px;">신청: {pm.get('created_at', '-')}</span>
+                            <div style="background:#F6F7F9; border:1px solid #E5E7EB; border-radius: 12px; padding:12px 14px; margin-bottom:8px; font-size:13px;">
+                                <strong style="color:#191F28;">{pm.get('name')}</strong> <span style="color:#667085;">({pm.get('department')} / {pm.get('position', '프로')})</span><br/>
+                                <span style="color:#0066FF; font-weight:700;">{em}</span> · {pm.get('phone', '-')}<br/>
+                                <span style="color:#4E5968;">사유: {pm.get('reason', '-')}</span><br/>
+                                <span style="color:#8B95A1; font-size:11.5px;">신청: {pm.get('created_at', '-')}</span>
                             </div>
                             """
                         ),
@@ -264,7 +263,11 @@ def render_sidebar_auth_Widget(user: Dict[str, Any]) -> None:
 
 def enforce_authentication_gate() -> bool:
     """
-    사이트 최상단 보안 게이트 및 MOGAM 레퍼런스 기반 6대 섹션 공식 홈페이지 화면.
+    사이트 최상단 보안 게이트 및 NICE지키미 레퍼런스 기반 메인 포털 화면.
+    1. 상단: 브랜드 로고(CHEIL 지키미 · AI 견적감독관), 주요 메뉴, 계정 및 보조 메뉴
+    2. 본문 상단: 3열 히어로 진단 카드(`내 견적 적정성 점수는? ? 점 >`) + 말풍선 상태 카드 2개 + 우측 2단 배너 + 즉시 로그인/가입신청 실행 카드
+    3. 본문 중단: 자주 사용하는 8열 아이콘 메뉴 + 3x2 핵심 감리 인사이트 카드
+    4. 본문 하단: 5열 공인 벤치마크 + 알려드려요 공지사항 + 화이트 푸터
     """
     # 1. 이메일 내 원클릭 [승인 / 반려] 링크 접속 여부 확인
     auth_action = _get_query_param("auth_action")
@@ -281,7 +284,7 @@ def enforce_authentication_gate() -> bool:
         render_sidebar_auth_Widget(auth_user)
         return True
 
-    # 3. 미인증 사용자: 좌측 사이드바를 숨기고 MOGAM 1440px 풀와이드 코퍼레이트 랜딩 페이지 노출
+    # 3. 미인증 사용자: 좌측 사이드바를 숨기고 1200px 메인 포털 레이아웃 노출
     st.markdown(
         _clean_html(
             """
@@ -297,24 +300,48 @@ def enforce_authentication_gate() -> bool:
         unsafe_allow_html=True,
     )
 
-    # 4. MOGAM 스타일 6대 메인 섹션 (HEADER + SECTION 01 HERO ~ SECTION 06 FINAL CTA) 렌더링
-    render_mogam_full_landing_sections(admin_email=ADMIN_EMAIL, is_authenticated=False)
+    # [1. 상단] 브랜드 로고, 주요 메뉴, 계정 및 보조 메뉴
+    render_top_portal_header(admin_email=ADMIN_EMAIL, user=None, active_section="audit")
 
-    # 5. 회원 인증 및 가입신청 워크스페이스 (SECTION 06 CTA 하단 직결)
+    # [2. 본문 상단] 현재 서비스에서 가장 중요한 정보(3열 진단 카드 & 2단 상태 요약)
+    render_hero_status_section(is_authenticated=False)
+
+    # [2-2. 본문 상단 직결] 주요 실행 버튼 & 회원 로그인 / 가입신청 카드 (첫 화면에서 즉시 실행)
+    st.markdown(
+        _clean_html(
+            f"""
+            <section id="nice-auth-section" style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 20px; padding: 26px 30px 10px 30px; margin-bottom: 36px; box-shadow: 0 4px 16px rgba(25, 31, 40, 0.04);">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                    <div>
+                        <span style="font-size: 13px; font-weight: 800; color: #0066FF;">보안 접속 및 회원가입 승인 게이트</span>
+                        <h2 style="margin: 4px 0 0 0 !important; font-size: 24px !important; font-weight: 800 !important; color: #191F28 !important;">
+                            승인 회원 로그인 및 신규 가입신청
+                        </h2>
+                    </div>
+                    <span style="background: #E8F1FF; color: #0066FF; font-size: 12.5px; font-weight: 800; padding: 6px 14px; border-radius: 999px;">
+                        📩 승인 메일 수신처: {ADMIN_EMAIL}
+                    </span>
+                </div>
+            </section>
+            """
+        ),
+        unsafe_allow_html=True,
+    )
+
     tab_login, tab_signup, tab_status = st.tabs([
-        "01 · 승인 회원 로그인 (MEMBER SIGN IN)",
-        "02 · 신규 회원신청 · 가입신청 (MEMBERSHIP APPLICATION)",
-        "03 · 가입 승인 상태 조회 (APPLICATION STATUS)",
+        "🔐 승인 회원 로그인",
+        "📝 신규 회원신청 · 가입신청",
+        "🔎 가입 승인 상태 조회",
     ])
 
     with tab_login:
         col_l, col_r = st.columns([1.15, 0.85], gap="large")
         with col_l:
             st.markdown("#### **승인 정회원 / 관리자 보안 로그인**")
-            st.caption("관리자 이메일 승인이 완료된 회원만 워크스페이스 접근이 허용됩니다.")
+            st.caption("관리자 이메일 승인이 완료된 회원만 정밀 감리 대시보드에 접속할 수 있습니다.")
             with st.form("form_member_login", clear_on_submit=False):
                 login_email = st.text_input(
-                    "이메일 아이디 (Corporate Email ID)",
+                    "이메일 아이디 (Email ID)",
                     placeholder="예: name@cheil.com 또는 feelingsoo@naver.com",
                 )
                 login_pw = st.text_input(
@@ -322,7 +349,7 @@ def enforce_authentication_gate() -> bool:
                     type="password",
                     placeholder="비밀번호를 입력하세요",
                 )
-                submitted_login = st.form_submit_button("보안 로그인 및 워크스페이스 접속 →", type="primary", use_container_width=True)
+                submitted_login = st.form_submit_button("보안 로그인 및 감리 시작하기", type="primary", use_container_width=True)
 
             if submitted_login:
                 ok_auth, msg_auth, user_rec = authenticate_member(login_email, login_pw)
@@ -337,16 +364,16 @@ def enforce_authentication_gate() -> bool:
             st.markdown(
                 _clean_html(
                     f"""
-                    <div style="background: #F8F9FB; border-top: 2px solid #002C5F; border-bottom: 1px solid #E5E8EB; padding: 28px 30px;">
-                        <div style="font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #0052CC; margin-bottom: 10px;">
-                            SECURITY GOVERNANCE POLICY
+                    <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 20px; padding: 26px 28px; box-shadow: 0 4px 16px rgba(25, 31, 40, 0.04);">
+                        <div style="display: inline-block; background: #333D4B; color: #FFFFFF; font-size: 11.5px; font-weight: 800; padding: 4px 11px; border-radius: 8px; margin-bottom: 12px;">
+                            보안을 확인해주세요!
                         </div>
-                        <div style="font-size: 17px; font-weight: 800; color: #111827; margin-bottom: 14px;">회원제 접근통제 및 승인 정책</div>
-                        <ul style="font-size: 13.5px; color: #374151; line-height: 1.8; padding-left: 18px; margin: 0;">
-                            <li>본 플랫폼은 <strong>대외비 실행예산 및 협력사 단가 보호</strong>를 위해 사전 승인된 회원만 이용할 수 있습니다.</li>
-                            <li>신규 이용자는 상단 <strong>[02 · 신규 회원신청 · 가입신청]</strong> 탭에서 신청서를 작성해 주십시오.</li>
-                            <li>제출 즉시 총괄 관리자(<code>{ADMIN_EMAIL}</code>)에게 <strong>신청인 상세 정보와 원클릭 [가입 승인] 링크가 포함된 이메일</strong>이 자동 발송됩니다.</li>
-                            <li>관리자가 수신 메일에서 승인 링크를 클릭하면 양대 공식 도메인(<a href="{SITE_DOMAINS[0]}" target="_blank" style="color:#0052CC; font-weight:700;">Director</a> · <a href="{SITE_DOMAINS[1]}" target="_blank" style="color:#0052CC; font-weight:700;">Supervisor</a>) 모두 즉시 접속이 활성화됩니다.</li>
+                        <div style="font-size: 18px; font-weight: 800; color: #191F28; margin-bottom: 12px;">회원제 접근통제 및 승인 절차</div>
+                        <ul style="font-size: 14.5px; color: #667085; line-height: 1.75; padding-left: 18px; margin: 0;">
+                            <li>본 서비스는 <strong style="color: #191F28;">대외비 실행예산 및 협력사 단가 보호</strong>를 위해 사전 승인된 회원만 이용할 수 있습니다.</li>
+                            <li>신규 이용자는 옆의 <strong style="color: #0066FF;">[📝 신규 회원신청 · 가입신청]</strong> 탭에서 정보를 입력해 주세요.</li>
+                            <li>신청 즉시 관리자(<code>{ADMIN_EMAIL}</code>)에게 <strong style="color: #191F28;">신청인 상세 정보와 원클릭 [가입 승인] 버튼이 포함된 메일</strong>이 발송됩니다.</li>
+                            <li>관리자가 메일에서 승인 클릭 시 양대 도메인(<a href="{SITE_DOMAINS[0]}" target="_blank" style="color:#0066FF; font-weight:700;">Director</a> · <a href="{SITE_DOMAINS[1]}" target="_blank" style="color:#0066FF; font-weight:700;">Supervisor</a>) 모두 즉시 이용 가능합니다.</li>
                         </ul>
                     </div>
                     """
@@ -357,7 +384,7 @@ def enforce_authentication_gate() -> bool:
     with tab_signup:
         st.markdown("#### **신규 회원신청 및 관리자 승인 요청서 제출**")
         st.caption(
-            f"아래 신청인이 작성한 8대 상세 항목과 원클릭 승인 링크가 총괄 관리자(`{ADMIN_EMAIL}`) 이메일로 즉시 발송됩니다."
+            f"작성하신 8개 항목과 관리자 전용 [원클릭 가입 승인] 링크가 `{ADMIN_EMAIL}` 주소로 즉시 자동 발송됩니다."
         )
 
         with st.form("form_member_signup", clear_on_submit=False):
@@ -379,7 +406,7 @@ def enforce_authentication_gate() -> bool:
             )
 
             submitted_signup = st.form_submit_button(
-                f"회원신청 제출 및 관리자({ADMIN_EMAIL}) 승인 요청 메일 발송 →",
+                f"회원신청 제출 및 관리자({ADMIN_EMAIL}) 승인 요청 메일 발송",
                 type="primary",
                 use_container_width=True,
             )
@@ -441,11 +468,11 @@ def enforce_authentication_gate() -> bool:
             st.markdown(
                 _clean_html(
                     f"""
-                    <div style="background: #F8F9FB; border: 1px solid #CBD5E1; border-top: 3px solid #002C5F; padding: 24px 28px; margin-top: 16px;">
-                        <div style="font-size: 16px; font-weight: 800; color: #002C5F; margin-bottom: 10px;">
-                            가입신청 접수 및 메일 발송 완료 — 관리자({ADMIN_EMAIL}) 승인 대기 중
+                    <div style="background: #FFFFFF; border: 1.5px solid #0066FF; border-radius: 20px; padding: 24px 28px; margin-top: 16px;">
+                        <div style="font-size: 17px; font-weight: 800; color: #0066FF; margin-bottom: 10px;">
+                            ✅ 가입신청 접수 및 메일 발송 완료 — 관리자({ADMIN_EMAIL}) 승인 대기 중
                         </div>
-                        <div style="font-size: 13.5px; color: #111827; line-height: 1.75; margin-bottom: 16px; background: #FFFFFF; padding: 16px 20px; border: 1px solid #E5E8EB;">
+                        <div style="font-size: 14px; color: #191F28; line-height: 1.75; margin-bottom: 16px; background: #F6F7F9; padding: 16px 20px; border-radius: 14px; border: 1px solid #E5E7EB;">
                             <strong>[관리자 메일(<code>{ADMIN_EMAIL}</code>)로 전송된 신청인 작성 정보]</strong><br/>
                             • <strong>성명 / 직급:</strong> {user_rec.get('name')} ({user_rec.get('position', '-')})<br/>
                             • <strong>소속 부서/팀:</strong> {user_rec.get('department')}<br/>
@@ -455,8 +482,8 @@ def enforce_authentication_gate() -> bool:
                             • <strong>신청 일시:</strong> {user_rec.get('created_at')}
                         </div>
                         <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                            <a href="{mailto_href}" style="display: inline-block; background: #002C5F; color: #FFFFFF !important; text-decoration: none; padding: 11px 24px; font-size: 13px; font-weight: 700;">
-                                내 메일앱으로 관리자({ADMIN_EMAIL})에게 승인링크 직접 발송 (즉시도달 보조) →
+                            <a href="{mailto_href}" style="display: inline-block; background: #0066FF; color: #FFFFFF !important; text-decoration: none; padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 700;">
+                                📧 내 메일앱으로 관리자({ADMIN_EMAIL})에게 승인링크 직접 발송 (즉시도달 보조)
                             </a>
                         </div>
                     </div>
@@ -473,30 +500,44 @@ def enforce_authentication_gate() -> bool:
             chk_email = st.text_input("조회할 이메일 주소 입력", placeholder="예: gildong.hong@cheil.com", key="chk_status_email")
         with chk_col2:
             st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-            btn_chk = st.button("승인 상태 조회 →", type="primary", use_container_width=True)
+            btn_chk = st.button("승인 상태 조회", type="primary", use_container_width=True)
 
         if btn_chk and chk_email:
             found = get_user_status(chk_email)
             if not found:
-                st.warning("해당 이메일로 접수된 회원신청 내역이 없습니다. [02 · 신규 회원신청 · 가입신청] 탭에서 먼저 신청해 주세요.")
+                render_state_card(
+                    kind="empty",
+                    title="접수된 회원신청 내역이 없습니다.",
+                    message="입력하신 이메일로 등록된 신청서를 찾을 수 없습니다. [신규 회원신청 · 가입신청] 탭에서 먼저 신청서를 제출해 주세요.",
+                )
             else:
                 st_val = found.get("status", "pending")
                 if st_val == "approved":
-                    st.success(
-                        f"✅ **{found.get('name')}** ({found.get('email')}) 회원님은 **관리자 승인이 완료(APPROVED)**되었습니다! "
-                        f"상단 [01 · 승인 회원 로그인] 탭에서 바로 로그인하실 수 있습니다."
+                    render_state_card(
+                        kind="success",
+                        title=f"{found.get('name')} ({found.get('email')}) — 관리자 승인 완료 (APPROVED)",
+                        message="상단 [🔐 승인 회원 로그인] 탭에서 이메일과 비밀번호를 입력해 바로 접속하실 수 있습니다.",
                     )
                 elif st_val == "pending":
-                    st.info(
-                        f"⏳ **{found.get('name')}** ({found.get('email')}) 회원님은 현재 **관리자(`{ADMIN_EMAIL}`) 승인 대기 중(PENDING)**입니다. "
-                        f"(신청 시각: {found.get('created_at', '-')})"
+                    render_state_card(
+                        kind="loading",
+                        title=f"{found.get('name')} ({found.get('email')}) — 관리자 승인 대기 중 (PENDING)",
+                        message=f"관리자({ADMIN_EMAIL})에게 승인 요청 메일이 발송된 상태입니다. 신청 시각: {found.get('created_at', '-')}",
                     )
                 else:
-                    st.error(
-                        f"❌ **{found.get('name')}** ({found.get('email')}) 회원님의 가입신청이 반려(REJECTED)되었습니다. 관리자에게 문의해 주세요."
+                    render_state_card(
+                        kind="error",
+                        title=f"{found.get('name')} ({found.get('email')}) — 가입 신청 반려 (REJECTED)",
+                        message=f"관리자에 의해 접근이 제한되었습니다. 문의: {ADMIN_EMAIL}",
                     )
 
-    # 6. MOGAM 코퍼레이트 푸터
-    render_mogam_footer()
+    st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+
+    # [3. 본문 중단] 자주 사용하는 8열 아이콘 메뉴 + 3x2 핵심 감리 인사이트 카드
+    render_middle_portal_sections(is_authenticated=False)
+
+    # [4. 본문 하단] 5열 공인 벤치마크 + 알려드려요 공지 바 + 화이트 푸터
+    render_bottom_benchmark_and_notice(admin_email=ADMIN_EMAIL)
+    render_mogam_footer(admin_email=ADMIN_EMAIL)
 
     return False
