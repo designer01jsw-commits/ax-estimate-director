@@ -62,6 +62,9 @@ from auditor.mogam_theme import (
     render_page_section_header,
     render_state_card,
     render_mogam_footer,
+    navigate_to_feature,
+    render_public_benchmarks_detail_page,
+    FEATURE_PAGES,
 )
 from auditor.schema import (
     MATCH_CONFIRMED,
@@ -109,19 +112,38 @@ def main():
         return
 
     curr_user = st.session_state.get("authenticated_user", {})
-    curr_mode = st.session_state.get("app_main_mode", "⚖️ 기준 견적서 정밀 감리 & 진단")
-    active_sec = "vision" if "비전 AI" in curr_mode else ("learning" if "자산화" in curr_mode else "audit")
-
-    # 1. 상단 공통 헤더 (브랜드 로고, 주요 메뉴, 계정 및 보조 메뉴)
-    render_top_portal_header(user=curr_user, active_section=active_sec)
+    if "active_feature_page" not in st.session_state:
+        st.session_state["active_feature_page"] = "HOME"
 
     # 1. 프로젝트 목록 로드
     projects, prj_warnings = load_projects()
     for w in prj_warnings:
         st.warning(w)
 
-    # 모드 선택
+    # 모드 선택 (사이드바에서도 페이지 전환 지원)
     st.sidebar.header("🚀 메인 실행 모드")
+    if st.sidebar.button("🏠 메인 포털 홈으로 돌아가기", use_container_width=True, key="sb_btn_go_home"):
+        navigate_to_feature("HOME", auto_load_mock=False)
+        st.rerun()
+
+    def _on_sidebar_mode_change():
+        m = st.session_state.get("app_main_mode", "")
+        if "AI 활용 시간·비용" in m:
+            st.session_state["active_feature_page"] = "AI_COST_ANALYZER"
+        elif "비전 AI" in m:
+            st.session_state["active_feature_page"] = "VISION_ESTIMATOR"
+        elif "자산화" in m:
+            st.session_state["active_feature_page"] = "LEARNING_STUDIO"
+        else:
+            if st.session_state.get("active_feature_page") in (
+                "AI_COST_ANALYZER",
+                "VISION_ESTIMATOR",
+                "VISION_LIBRARY",
+                "LEARNING_STUDIO",
+                "PUBLIC_BENCHMARKS",
+            ):
+                st.session_state["active_feature_page"] = "AUDIT_CROSS"
+
     app_mode = st.sidebar.radio(
         "기능 모드 선택",
         [
@@ -131,18 +153,37 @@ def main():
             "🧠 과거 실적 자산화 & AI 학습 스튜디오"
         ],
         index=0,
-        key="app_main_mode"
+        key="app_main_mode",
+        on_change=_on_sidebar_mode_change
     )
 
-    if app_mode == "⏱️ 전시·BTL AI 활용 시간·비용 비교 분석기":
+    active_page = st.session_state.get("active_feature_page", "HOME")
+    active_sec = (
+        "vision" if active_page in ("VISION_ESTIMATOR", "VISION_LIBRARY")
+        else ("learning" if active_page == "LEARNING_STUDIO" else "audit")
+    )
+
+    # 1. 상단 공통 헤더 (브랜드 로고, 주요 메뉴, 계정 및 보조 메뉴 - 클릭 시 해당 기능 페이지로 즉시 이동)
+    render_top_portal_header(user=curr_user, active_section=active_sec)
+
+    # 전용 독립 기능 페이지 라우팅 (메인페이지에서 기능 제목/카드 클릭 시 즉시 해당 기능 화면 표시)
+    if active_page == "PUBLIC_BENCHMARKS":
+        render_public_benchmarks_detail_page()
+        render_mogam_footer()
+        return
+    elif active_page == "AI_COST_ANALYZER" or (active_page != "HOME" and app_mode == "⏱️ 전시·BTL AI 활용 시간·비용 비교 분석기"):
         render_ai_cost_analyzer_ui()
         render_mogam_footer()
         return
-    elif app_mode == "📷 비전 AI 이미지 예상견적 산출기":
-        render_vision_estimator_ui(currency="KRW")
+    elif active_page == "VISION_LIBRARY":
+        render_vision_estimator_ui(currency="KRW", default_view="library")
         render_mogam_footer()
         return
-    elif app_mode == "🧠 과거 실적 자산화 & AI 학습 스튜디오":
+    elif active_page == "VISION_ESTIMATOR" or (active_page != "HOME" and app_mode == "📷 비전 AI 이미지 예상견적 산출기"):
+        render_vision_estimator_ui(currency="KRW", default_view="estimator")
+        render_mogam_footer()
+        return
+    elif active_page == "LEARNING_STUDIO" or (active_page != "HOME" and app_mode == "🧠 과거 실적 자산화 & AI 학습 스튜디오"):
         render_learning_studio_ui(currency="KRW")
         render_mogam_footer()
         return
@@ -335,6 +376,7 @@ def main():
     else:
         st.session_state["use_sample_change"] = True
         sample_options = [
+            ("모의견적서_2026_갤럭시전시_테스트.xlsx", "🧪 2026 갤럭시 전시 공사 모의견적서 (적정성 진단 테스트)"),
             ("전시_홍대점_변경내역.xlsx", "홍대점 전시 공사 변경 내역서 (전시 샘플)"),
             ("P001_변경내역.xlsx", "국립과학관 체험전시 변경 내역서 (키트 샘플)"),
             ("P002_변경내역.xlsx", "글로벌 과학 엑스포 변경 내역서 (USD 샘플)")
@@ -342,7 +384,7 @@ def main():
         if selected_proj and selected_proj.get("sample_change"):
             sc_name = selected_proj.get("sample_change")
             if not any(s[0] == sc_name for s in sample_options):
-                sample_options.insert(0, (sc_name, f"{selected_proj.get('name')} 전용 변경내역서"))
+                sample_options.append((sc_name, f"{selected_proj.get('name')} 전용 변경내역서"))
 
         chosen_sample_idx = st.sidebar.selectbox(
             "체험할 실적 샘플 내역서 선택",
@@ -354,6 +396,7 @@ def main():
         candidate_sample = [
             root_dir / "data" / chosen_sample_fname,
             root_dir / "data" / "samples" / chosen_sample_fname,
+            root_dir / "data" / "samples" / "모의견적서_2026_갤럭시전시_테스트.xlsx",
             root_dir / "data" / "samples" / "전시_홍대점_변경내역.xlsx",
             root_dir / "data" / "samples" / "P001_변경내역.xlsx"
         ]
@@ -361,6 +404,22 @@ def main():
         if sample_path and sample_path.exists():
             rev_file_input = str(sample_path)
             rev_file_name = sample_path.name
+
+    # 중앙 인라인 직접 업로드 파일이 있으면 우선 적용
+    if st.session_state.get("center_direct_rev_upload") is not None:
+        rev_file_input = st.session_state["center_direct_rev_upload"]
+        rev_file_name = rev_file_input.name
+        if st.session_state.get("active_feature_page") == "HOME":
+            st.session_state["active_feature_page"] = "AUDIT_CROSS"
+
+    # 메인 페이지에서 감리 기능을 클릭해 진입한 경우, 파일 미업로드 시 모의견적서를 자동 장착하여 즉시 기능 이용 가능하도록 처리
+    if active_page.startswith("AUDIT_") and not rev_file_input:
+        mock_fallback = root_dir / "data" / "samples" / "모의견적서_2026_갤럭시전시_테스트.xlsx"
+        if not mock_fallback.exists():
+            mock_fallback = root_dir / "data" / "samples" / "전시_홍대점_변경내역.xlsx"
+        if mock_fallback.exists():
+            rev_file_input = str(mock_fallback)
+            rev_file_name = mock_fallback.name
 
     # 기준 파일 검증 (빈 데이터 상태 디자인 적용)
     if not orig_file_input:
@@ -375,39 +434,38 @@ def main():
         render_state_card(
             kind="empty",
             title="기준 견적서 및 비교 견적서 파일 공급 대기 중",
-            message="좌측 사이드바에서 기준 견적서와 비교할 신규 견적서(.xlsx)를 업로드하시거나, 아래 버튼을 눌러 준비된 실적 샘플로 즉시 체험해 보세요.",
-            sub_hint="💡 샘플 파일로 체험하면 엑셀 파일 없이도 9대 정밀 감리 리포트를 1초 만에 확인할 수 있습니다.",
+            message="좌측 사이드바에서 기준 견적서와 비교할 신규 견적서(.xlsx)를 업로드하시거나, 아래 버튼을 눌러 준비된 모의견적서로 즉시 체험해 보세요.",
+            sub_hint="💡 모의견적서로 체험하면 엑셀 파일 없이도 적정성 진단(53점, 7건 과다청구 적발) 리포트를 1초 만에 확인할 수 있습니다.",
         )
-        if st.button("⚡ 홍대점 전시 샘플 견적서로 지금 즉시 감리 체험하기", type="primary", use_container_width=True, key="btn_quick_sample_dual"):
-            st.session_state["target_supply_mode_radio"] = "⚡ 준비된 실적 샘플로 빠른 체험"
-            st.session_state["use_sample_change"] = True
+        if st.button("🧪 2026 갤럭시 전시 모의견적서로 지금 즉시 적정성 진단 실행", type="primary", use_container_width=True, key="btn_quick_sample_dual"):
+            navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
             st.rerun()
         render_middle_portal_sections(is_authenticated=True)
-        render_bottom_benchmark_and_notice()
+        render_bottom_benchmark_and_notice(is_authenticated=True)
         render_mogam_footer()
         return
 
-    # 비교 견적서 미공급 시: NICE지키미 스타일 메인 화면 (본문 상단 3열 진단 카드 + 주요 실행 버튼 + 본문 중단 8열 아이콘·3x2 카드 + 본문 하단 벤치마크·공지)
-    if not rev_file_input:
+    # 메인 포털 홈 화면 (active_page == "HOME"이고 직접 업로드한 비교 파일이 없을 때)
+    if active_page == "HOME" and not rev_file_input:
         b_budget_str = f"₩{selected_proj['total_budget']/1e8:.1f}억 확정" if (selected_proj and selected_proj.get("total_budget")) else selected_proj.get("name", "공인 기준가이드")[:12]
         render_hero_status_section(
             is_authenticated=True,
-            score_val="?",
-            sub_metrics={"col1": f"기준: {proj_id}", "col2": "7대 공종 대기", "col3": "6대 공인단가"},
+            score_val="53",
+            sub_metrics={"col1": f"기준: {proj_id}", "col2": "모의견적 대기", "col3": "6대 공인단가"},
             baseline_title=b_budget_str,
             baseline_sub=f"기준 장착 완료: {orig_file_name} ({selected_proj.get('client', '제일기획')})",
-            target_title="신규 견적서 등록하기",
-            target_sub="좌측 사이드바 [2단계]에서 비교할 엑셀(.xlsx) 업로드 또는 샘플 실행",
+            target_title="모의견적서 진단 실행",
+            target_sub="클릭 시 『2026 갤럭시 전시 모의견적서』 적정성 진단 페이지로 즉시 이동",
         )
 
-        # 첫 화면 핵심 상태 요약 및 주요 실행 버튼 바
+        # 첫 화면 핵심 상태 요약 및 모의견적서 직접 업로드/즉시 실행 바
         st.markdown(
             clean_html(
                 f"""
                 <div id="workspace-main" style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 20px; padding: 24px 28px; margin-bottom: 18px; box-shadow: 0 4px 16px rgba(25, 31, 40, 0.04);">
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
                         <div>
-                            <span style="font-size: 12.5px; font-weight: 800; color: #0066FF;">현재 장착된 기준 가이드 (STEP 01 완료)</span>
+                            <span style="font-size: 12.5px; font-weight: 800; color: #0066FF;">현재 장착된 기준 가이드 (STEP 01 완료) · 모든 기능 카드 클릭 시 해당 페이지로 즉시 이동</span>
                             <div style="font-size: 20px; font-weight: 800; color: #191F28; margin-top: 2px;">{selected_proj.get('name', '기준 견적서')}</div>
                         </div>
                         <span class="mc-pill-chip mc-chip-green">● 기준가이드 장착 완료 ({orig_file_name})</span>
@@ -415,7 +473,7 @@ def main():
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; background: #F6F7F9; padding: 14px 18px; border-radius: 14px; font-size: 14px; color: #667085;">
                         <div>발주처 / 베뉴: <strong style="color: #191F28;">{selected_proj.get('client', '-')} / {selected_proj.get('site', '-')}</strong></div>
                         <div>통화 / 승인상태: <strong style="color: #191F28;">{currency} · {selected_proj.get('status', '광고주 컨펌 완료')}</strong></div>
-                        <div>다음 할 일: <strong style="color: #0066FF;">신규 비교 견적서 업로드 또는 샘플 즉시 실행</strong></div>
+                        <div>기능 실행 방법: <strong style="color: #0066FF;">화면의 모든 기능 제목·카드·아이콘 클릭 또는 아래 모의견적서 업로드</strong></div>
                     </div>
                 </div>
                 """
@@ -423,31 +481,53 @@ def main():
             unsafe_allow_html=True,
         )
 
-        col_act1, col_act2, col_act3, col_act4 = st.columns([1.3, 1.1, 1, 1])
+        col_act1, col_act2, col_act3, col_act4 = st.columns([1.35, 1.1, 1, 1])
         with col_act1:
-            if st.button("⚡ 홍대점 전시 샘플로 1초 정밀 감리 실행", type="primary", use_container_width=True, key="btn_quick_sample_experience"):
-                st.session_state["use_sample_change"] = True
+            if st.button("🧪 갤럭시 전시 모의견적서로 적정성 진단(53점) 즉시 실행", type="primary", use_container_width=True, key="btn_quick_sample_experience"):
+                navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
                 st.rerun()
         with col_act2:
             if st.button("⏱️ AI 활용 작업시간·비용 비교 분석기", use_container_width=True, key="btn_jump_ai_cost"):
-                st.session_state["app_main_mode"] = "⏱️ 전시·BTL AI 활용 시간·비용 비교 분석기"
+                navigate_to_feature("AI_COST_ANALYZER", auto_load_mock=False)
                 st.rerun()
         with col_act3:
             if st.button("📷 비전 AI 투시도 예상견적 산출기", use_container_width=True, key="btn_jump_vision"):
-                st.session_state["app_main_mode"] = "📷 비전 AI 이미지 예상견적 산출기"
+                navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
                 st.rerun()
         with col_act4:
             if st.button("🧠 과거 확정 실적 DB 학습 스튜디오", use_container_width=True, key="btn_jump_learning"):
-                st.session_state["app_main_mode"] = "🧠 과거 실적 자산화 & AI 학습 스튜디오"
+                navigate_to_feature("LEARNING_STUDIO", auto_load_mock=False)
                 st.rerun()
+
+        # 메인 화면에서 바로 모의견적서/신규 견적서(.xlsx) 업로드하거나 테스트용 모의견적서 다운로드
+        with st.expander("📂 내 모의견적서 / 신규 비교 견적서(.xlsx) 직접 업로드하여 적정성 진단하기", expanded=False):
+            up_c1, up_c2 = st.columns([2.2, 1])
+            with up_c1:
+                st.file_uploader(
+                    "기준 견적서와 대조할 모의견적서 또는 신규 견적서(.xlsx) 파일을 업로드하면 즉시 적정성 진단 페이지로 이동합니다.",
+                    type=["xlsx"],
+                    key="center_direct_rev_upload",
+                )
+            with up_c2:
+                mock_dl_path = root_dir / "data" / "samples" / "모의견적서_2026_갤럭시전시_테스트.xlsx"
+                if mock_dl_path.exists():
+                    st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
+                    st.download_button(
+                        "📥 테스트용 모의견적서(.xlsx) 다운로드",
+                        data=mock_dl_path.read_bytes(),
+                        file_name="모의견적서_2026_갤럭시전시_테스트.xlsx",
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        use_container_width=True,
+                        key="btn_dl_mock_xlsx_home"
+                    )
 
         st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
 
-        # 3. 본문 중단: 자주 사용하는 8열 아이콘 메뉴 + 3x2 핵심 감리 인사이트 카드
+        # 3. 본문 중단: 자주 사용하는 8열 아이콘 메뉴 + 3x2 핵심 감리 인사이트 카드 (모두 클릭 시 해당 기능 페이지 이동)
         render_middle_portal_sections(is_authenticated=True)
 
-        # 4. 본문 하단: 5열 공인 벤치마크 + 알려드려요 공지 바 + 화이트 푸터
-        render_bottom_benchmark_and_notice()
+        # 4. 본문 하단: 5열 공인 벤치마크 + 알려드려요 공지 바 + 화이트 푸터 (모두 클릭 시 해당 기능 페이지 이동)
+        render_bottom_benchmark_and_notice(is_authenticated=True)
         render_mogam_footer()
         return
 
@@ -710,20 +790,68 @@ def main():
             total_excess_cost, fair_count, caution_count, excess_count, currency=currency
         )
 
-        # 10대 감리 및 비전/학습 탭 (양식초월 적정성 진단 탭 추가)
-        tab_cross_audit, tab_diagnostics, tab_ai_cost, tab_vision, tab_learning, tab_traffic, tab_decompose, tab_labor, tab_inquiry, tab_confirm, tab_raw = st.tabs([
-            f"🎯 양식초월 견적 분해 & 적정성 진단 (과다 {excess_count} / 적정 {fair_count})",
-            f"⚖️ 견적감독관 종합진단실 (적합 {fit_count} / 비적합 {unfit_count})",
-            "⏱️ AI 활용 작업시간·비용 비교 (A~F)",
-            "📷 비전 AI 이미지 예상견적",
-            "🧠 과거 실적 학습 스튜디오",
-            f"🚦 신호등 감리 리포트 ({len(review_items)})",
-            "🧩 제작비 요인 분해 (비싼 이유)",
-            "👷 설치/철거 투입률 100% 검토",
-            "💬 광고주 질의 대응 (소명서 생성)",
-            f"🔗 연결 확인 ({summary['needs_confirm_count']})",
-            "📄 원본 대조 & CSV 내보내기"
-        ])
+        # 상단 기능 페이지 네비게이션 바 & 직접 파일 업로드/모의견적서 다운로드 바
+        curr_feat_info = FEATURE_PAGES.get(active_page, FEATURE_PAGES["AUDIT_CROSS"])
+        nav_top_c1, nav_top_c2, nav_top_c3 = st.columns([1.1, 2.5, 1.3])
+        with nav_top_c1:
+            if st.button("🏠 ← 메인 포털 홈으로", use_container_width=True, key="btn_audit_back_home"):
+                navigate_to_feature("HOME", auto_load_mock=False)
+                st.rerun()
+        with nav_top_c2:
+            st.markdown(
+                f"<div style='padding: 8px 14px; background: #EEF4FF; border: 1px solid #BFDBFE; border-radius: 12px; font-size: 13.5px; font-weight: 800; color: #0066FF;'>"
+                f"📍 현재 실행 중인 기능 페이지: {curr_feat_info['icon']} {curr_feat_info['title']} &nbsp;|&nbsp; 대조 파일: {rev_file_name}</div>",
+                unsafe_allow_html=True,
+            )
+        with nav_top_c3:
+            mock_dl_p = root_dir / "data" / "samples" / "모의견적서_2026_갤럭시전시_테스트.xlsx"
+            if mock_dl_p.exists():
+                st.download_button(
+                    "📥 테스트 모의견적서(.xlsx) 받기",
+                    data=mock_dl_p.read_bytes(),
+                    file_name="모의견적서_2026_갤럭시전시_테스트.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    use_container_width=True,
+                    key="btn_dl_mock_xlsx_audit_top"
+                )
+
+        with st.expander("📂 다른 모의견적서 또는 신규 비교 견적서(.xlsx) 직접 업로드하여 진단하기", expanded=False):
+            st.file_uploader(
+                "여기에 신규 비교 견적서(.xlsx)를 업로드하면 즉시 적정성 진단 결과가 갱신됩니다.",
+                type=["xlsx"],
+                key="center_direct_rev_upload",
+            )
+
+        # 메인 페이지에서 클릭한 기능 탭이 가장 첫 번째(기본 활성 탭)로 열리도록 동적 정렬
+        tab_defs = [
+            ("AUDIT_CROSS", f"🎯 양식초월 견적 분해 & 적정성 진단 (과다 {excess_count} / 적정 {fair_count})"),
+            ("AUDIT_DIAGNOSTICS", f"⚖️ 견적감독관 종합진단실 (적합 {fit_count} / 비적합 {unfit_count})"),
+            ("AUDIT_TRAFFIC", f"🚦 신호등 감리 리포트 ({len(review_items)})"),
+            ("AUDIT_DECOMPOSE", "🧩 제작비 요인 분해 (비싼 이유)"),
+            ("AUDIT_LABOR", "👷 설치/철거 투입률 100% 검토"),
+            ("AUDIT_INQUIRY", "💬 광고주 질의 대응 (소명서 생성)"),
+            ("AI_COST_TAB", "⏱️ AI 활용 작업시간·비용 비교 (A~F)"),
+            ("VISION_TAB", "📷 비전 AI 이미지 예상견적"),
+            ("LEARNING_TAB", "🧠 과거 실적 학습 스튜디오"),
+            ("CONFIRM_TAB", f"🔗 연결 확인 ({summary['needs_confirm_count']})"),
+            ("RAW_TAB", "📄 원본 대조 & CSV 내보내기"),
+        ]
+        if any(k == active_page for k, _ in tab_defs):
+            tab_defs = sorted(tab_defs, key=lambda item: 0 if item[0] == active_page else 1)
+
+        rendered_tabs = st.tabs([label for _, label in tab_defs])
+        tab_map = {key: rendered_tabs[idx] for idx, (key, _) in enumerate(tab_defs)}
+        tab_cross_audit = tab_map["AUDIT_CROSS"]
+        tab_diagnostics = tab_map["AUDIT_DIAGNOSTICS"]
+        tab_ai_cost = tab_map["AI_COST_TAB"]
+        tab_vision = tab_map["VISION_TAB"]
+        tab_learning = tab_map["LEARNING_TAB"]
+        tab_traffic = tab_map["AUDIT_TRAFFIC"]
+        tab_decompose = tab_map["AUDIT_DECOMPOSE"]
+        tab_labor = tab_map["AUDIT_LABOR"]
+        tab_inquiry = tab_map["AUDIT_INQUIRY"]
+        tab_confirm = tab_map["CONFIRM_TAB"]
+        tab_raw = tab_map["RAW_TAB"]
 
         # [신규 핵심] 양식초월 견적 분해 & 다차원 적정성 진단실
         with tab_cross_audit:

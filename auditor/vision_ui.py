@@ -32,7 +32,7 @@ from auditor.mogam_theme import render_page_section_header
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 IMAGES_DIR = DATA_DIR / "learned_images"
 
-def render_vision_estimator_ui(currency: str = "KRW"):
+def render_vision_estimator_ui(currency: str = "KRW", default_view: str = "estimator"):
     """비전 AI 이미지 기반 예상 견적 산출기 전체 UI를 렌더링합니다."""
     render_page_section_header(
         eyebrow="비전 AI 공간 예상견적 서비스",
@@ -41,10 +41,16 @@ def render_vision_estimator_ui(currency: str = "KRW"):
         badge_text="44종 실물 키트 DB 연동",
     )
 
-    tab_estimator, tab_library = st.tabs([
-        "⚡ AI 비전 견적 산출기 (실물 사진 & 벤치마크 연동)",
-        "📚 실제 제작 키트 실적 라이브러리 (44건 실적 & 43종 사진 열람)"
-    ])
+    if default_view == "library":
+        tab_library, tab_estimator = st.tabs([
+            "📚 실제 제작 키트 실적 라이브러리 (44건 실적 & 43종 사진 열람)",
+            "⚡ AI 비전 견적 산출기 (실물 사진 & 벤치마크 연동)",
+        ])
+    else:
+        tab_estimator, tab_library = st.tabs([
+            "⚡ AI 비전 견적 산출기 (실물 사진 & 벤치마크 연동)",
+            "📚 실제 제작 키트 실적 라이브러리 (44건 실적 & 43종 사진 열람)",
+        ])
 
     with tab_estimator:
         render_estimator_tab()
