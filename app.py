@@ -50,6 +50,7 @@ from auditor.diagnostics import (
 )
 from auditor.vision_ui import render_vision_estimator_ui
 from auditor.learning_ui import render_learning_studio_ui
+from auditor.ai_cost_ui import render_ai_cost_analyzer_ui
 from auditor.auth_ui import enforce_authentication_gate
 from auditor.mogam_theme import (
     clean_html,
@@ -125,6 +126,7 @@ def main():
         "기능 모드 선택",
         [
             "⚖️ 기준 견적서 정밀 감리 & 진단",
+            "⏱️ 전시·BTL AI 활용 시간·비용 비교 분석기",
             "📷 비전 AI 이미지 예상견적 산출기",
             "🧠 과거 실적 자산화 & AI 학습 스튜디오"
         ],
@@ -132,11 +134,17 @@ def main():
         key="app_main_mode"
     )
 
-    if app_mode == "📷 비전 AI 이미지 예상견적 산출기":
+    if app_mode == "⏱️ 전시·BTL AI 활용 시간·비용 비교 분석기":
+        render_ai_cost_analyzer_ui()
+        render_mogam_footer()
+        return
+    elif app_mode == "📷 비전 AI 이미지 예상견적 산출기":
         render_vision_estimator_ui(currency="KRW")
+        render_mogam_footer()
         return
     elif app_mode == "🧠 과거 실적 자산화 & AI 학습 스튜디오":
         render_learning_studio_ui(currency="KRW")
+        render_mogam_footer()
         return
 
     # 2. 사이드바 - [1단계] 기준 견적서 데이터셋 (에이전트 DB 또는 직접 업로드)
@@ -415,17 +423,21 @@ def main():
             unsafe_allow_html=True,
         )
 
-        col_act1, col_act2, col_act3 = st.columns([1.4, 1, 1])
+        col_act1, col_act2, col_act3, col_act4 = st.columns([1.3, 1.1, 1, 1])
         with col_act1:
-            if st.button("⚡ 홍대점 전시 샘플 견적서로 1초 만에 정밀 감리 실행하기", type="primary", use_container_width=True, key="btn_quick_sample_experience"):
+            if st.button("⚡ 홍대점 전시 샘플로 1초 정밀 감리 실행", type="primary", use_container_width=True, key="btn_quick_sample_experience"):
                 st.session_state["use_sample_change"] = True
                 st.rerun()
         with col_act2:
-            if st.button("📷 비전 AI 투시도 예상견적 산출기 열기", use_container_width=True, key="btn_jump_vision"):
-                st.session_state["app_main_mode"] = "📷 비전 AI 이미지 예상견적 산출기"
+            if st.button("⏱️ AI 활용 작업시간·비용 비교 분석기", use_container_width=True, key="btn_jump_ai_cost"):
+                st.session_state["app_main_mode"] = "⏱️ 전시·BTL AI 활용 시간·비용 비교 분석기"
                 st.rerun()
         with col_act3:
-            if st.button("🧠 과거 확정 실적 DB 학습 스튜디오 열기", use_container_width=True, key="btn_jump_learning"):
+            if st.button("📷 비전 AI 투시도 예상견적 산출기", use_container_width=True, key="btn_jump_vision"):
+                st.session_state["app_main_mode"] = "📷 비전 AI 이미지 예상견적 산출기"
+                st.rerun()
+        with col_act4:
+            if st.button("🧠 과거 확정 실적 DB 학습 스튜디오", use_container_width=True, key="btn_jump_learning"):
                 st.session_state["app_main_mode"] = "🧠 과거 실적 자산화 & AI 학습 스튜디오"
                 st.rerun()
 
@@ -699,10 +711,10 @@ def main():
         )
 
         # 10대 감리 및 비전/학습 탭 (양식초월 적정성 진단 탭 추가)
-        tab_cross_audit, tab_diagnostics, tab_vision, tab_learning, tab_traffic, tab_decompose, tab_labor, tab_inquiry, tab_confirm, tab_raw = st.tabs([
+        tab_cross_audit, tab_diagnostics, tab_ai_cost, tab_vision, tab_learning, tab_traffic, tab_decompose, tab_labor, tab_inquiry, tab_confirm, tab_raw = st.tabs([
             f"🎯 양식초월 견적 분해 & 적정성 진단 (과다 {excess_count} / 적정 {fair_count})",
-
             f"⚖️ 견적감독관 종합진단실 (적합 {fit_count} / 비적합 {unfit_count})",
+            "⏱️ AI 활용 작업시간·비용 비교 (A~F)",
             "📷 비전 AI 이미지 예상견적",
             "🧠 과거 실적 학습 스튜디오",
             f"🚦 신호등 감리 리포트 ({len(review_items)})",
@@ -1046,6 +1058,10 @@ def main():
                     file_name=f"견적감리진단서_{proj_id}_{sheet_orig_selected}.md",
                     mime="text/markdown"
                 )
+
+        # 0.4 전시·BTL AI 활용 작업시간 및 비용 비교 분석기 (출력 A~F)
+        with tab_ai_cost:
+            render_ai_cost_analyzer_ui()
 
         # 0.5 비전 AI 이미지 예상 견적 산출기
         with tab_vision:
