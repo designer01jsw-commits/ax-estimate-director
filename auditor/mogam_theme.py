@@ -32,30 +32,13 @@ FEATURE_PAGES: Dict[str, Dict[str, str]] = {
 }
 
 
-def navigate_to_feature(page_code: str, auto_load_mock: bool = True) -> None:
-    """메인 페이지의 기능 제목/카드/아이콘 클릭 시 해당 세부 기능 페이지로 즉시 이동합니다."""
-    if page_code not in FEATURE_PAGES:
-        page_code = "AUDIT_CROSS"
-
-    # 비로그인 상태에서 메인 포털의 기능 탭/카드를 클릭한 경우 게스트 기능 체험 세션을 자동 부여하여 즉시 세부 페이지로 이동
-    auth_u = st.session_state.get("authenticated_user")
-    if not (isinstance(auth_u, dict) and auth_u.get("status") == "approved"):
-        if page_code != "HOME":
-            st.session_state["authenticated_user"] = {
-                "email": "guest.auditor@cheil.com",
-                "name": "제일기획 감리위원 (모의진단 세션)",
-                "department": "제일기획 BX익스피리언스·구매감리",
-                "position": "선임프로",
-                "role": "member",
-                "status": "approved",
-            }
-
+def apply_navigation_state_sync(page_code: str, auto_load_mock: bool = True) -> None:
+    """위젯 생성 전에 사이드바 및 데이터 공급 세션 상태를 안전하게 동기화합니다."""
     st.session_state["active_feature_page"] = page_code
     if page_code == "HOME":
         st.session_state["app_main_mode"] = "⚖️ 기준 견적서 정밀 감리 & 진단"
         st.session_state["use_sample_change"] = False
         st.session_state["target_supply_mode_radio"] = "📁 신규 비교 견적서 직접 업로드 (1단계 기준과 대조)"
-        st.session_state.pop("center_direct_rev_upload", None)
     elif page_code in (
         "AUDIT_CROSS",
         "AUDIT_DIAGNOSTICS",
@@ -77,6 +60,45 @@ def navigate_to_feature(page_code: str, auto_load_mock: bool = True) -> None:
         st.session_state["app_main_mode"] = "⏱️ 전시·BTL AI 활용 시간·비용 비교 분석기"
     elif page_code == "PUBLIC_BENCHMARKS":
         st.session_state["app_main_mode"] = "⚖️ 기준 견적서 정밀 감리 & 진단"
+
+
+def sync_pending_navigation_state() -> None:
+    """app.py 최상단(모든 위젯 렌더링 전)에서 호출되어 예약된 탭/페이지 전환 상태를 위젯 충돌 없이 반영합니다."""
+    pending = st.session_state.pop("_pending_nav_request", None)
+    if pending and isinstance(pending, dict):
+        apply_navigation_state_sync(
+            page_code=pending.get("page_code", "HOME"),
+            auto_load_mock=pending.get("auto_load_mock", True),
+        )
+
+
+def navigate_to_feature(page_code: str, auto_load_mock: bool = True) -> None:
+    """메인 페이지의 기능 제목/카드/아이콘 클릭 시 위젯 키 충돌(StreamlitAPIException) 없이 해당 세부 기능 페이지로 즉시 이동합니다."""
+    if page_code not in FEATURE_PAGES:
+        page_code = "AUDIT_CROSS"
+
+    # 비로그인 상태에서 메인 포털의 기능 탭/카드를 클릭한 경우 게스트 기능 체험 세션을 자동 부여하여 즉시 세부 페이지로 이동
+    auth_u = st.session_state.get("authenticated_user")
+    if not (isinstance(auth_u, dict) and auth_u.get("status") == "approved"):
+        if page_code != "HOME":
+            st.session_state["authenticated_user"] = {
+                "email": "guest.auditor@cheil.com",
+                "name": "제일기획 감리위원 (모의진단 세션)",
+                "department": "제일기획 BX익스피리언스·구매감리",
+                "position": "선임프로",
+                "role": "member",
+                "status": "approved",
+            }
+
+    st.session_state["active_feature_page"] = page_code
+    if page_code != "HOME" and auto_load_mock:
+        st.session_state["use_sample_change"] = True
+    elif page_code == "HOME":
+        st.session_state["use_sample_change"] = False
+    st.session_state["_pending_nav_request"] = {
+        "page_code": page_code,
+        "auto_load_mock": auto_load_mock,
+    }
     st.rerun()
 
 
@@ -993,6 +1015,7 @@ def render_hero_status_section(
     baseline_sub: str = "광고주 컨펌 기준 가이드 및 6대 공인단가 연동",
     target_title: str = "신규 견적서 등록하기",
     target_sub: str = "클릭 시 모의견적서 자동 진단 또는 신규 엑셀(.xlsx) 업로드",
+    key_prefix: str = "hero",
 ) -> None:
     """
     2. 본문 상단: 3열 히어로 진단 카드 + 2단 말풍선 상태 카드 + 우측 2단 파스텔 배너
@@ -1084,13 +1107,13 @@ def render_hero_status_section(
     if True:
         hc1, hc2, hc3 = st.columns([1, 1.28, 1])
         with hc1:
-            if st.button("🧪 모의견적서 진단 실행 (7대 공종 분해 진단) →", type="primary", use_container_width=True, key="hero_btn_left"):
+            if st.button("🧪 모의견적서 진단 실행 (7대 공종 분해 진단) →", type="primary", use_container_width=True, key=f"{key_prefix}_btn_left"):
                 navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
         with hc2:
-            if st.button(f"🦉 내 견적 적정성 점수({score_val}점) 종합진단실 바로가기 →", type="primary", use_container_width=True, key="hero_btn_center"):
+            if st.button(f"🦉 내 견적 적정성 점수({score_val}점) 종합진단실 바로가기 →", type="primary", use_container_width=True, key=f"{key_prefix}_btn_center"):
                 navigate_to_feature("AUDIT_DIAGNOSTICS", auto_load_mock=True)
         with hc3:
-            if st.button("📚 25.6억 · 44종 실물 제작 키트 DB 열람하기 →", use_container_width=True, key="hero_btn_right"):
+            if st.button("📚 25.6억 · 44종 실물 제작 키트 DB 열람하기 →", use_container_width=True, key=f"{key_prefix}_btn_right"):
                 navigate_to_feature("VISION_LIBRARY", auto_load_mock=False)
 
     bento_html = """
@@ -1154,16 +1177,16 @@ def render_hero_status_section(
     if True:
         bc1, bc2, bc3, bc4 = st.columns(4)
         with bc1:
-            if st.button("🛡️ 과다청구 차단 진단실", use_container_width=True, key="bento_btn_1"):
+            if st.button("🛡️ 과다청구 차단 진단실", use_container_width=True, key=f"{key_prefix}_bento_btn_1"):
                 navigate_to_feature("AUDIT_DIAGNOSTICS", auto_load_mock=True)
         with bc2:
-            if st.button("👷 설치·철거 100% 초과탐지", use_container_width=True, key="bento_btn_2"):
+            if st.button("👷 설치·철거 100% 초과탐지", use_container_width=True, key=f"{key_prefix}_bento_btn_2"):
                 navigate_to_feature("AUDIT_LABOR", auto_load_mock=True)
         with bc3:
-            if st.button("📷 3D 투시도·사진 견적 산출", use_container_width=True, key="bento_btn_3"):
+            if st.button("📷 3D 투시도·사진 견적 산출", use_container_width=True, key=f"{key_prefix}_bento_btn_3"):
                 navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
         with bc4:
-            if st.button("🧠 과거 실적 DB 학습 스튜디오", use_container_width=True, key="bento_btn_4"):
+            if st.button("🧠 과거 실적 DB 학습 스튜디오", use_container_width=True, key=f"{key_prefix}_bento_btn_4"):
                 navigate_to_feature("LEARNING_STUDIO", auto_load_mock=False)
 
 
@@ -1380,7 +1403,7 @@ def render_middle_portal_sections(is_authenticated: bool = False) -> None:
                 navigate_to_feature("AUDIT_DIAGNOSTICS", auto_load_mock=True)
 
 
-def render_bottom_benchmark_and_notice(admin_email: str = "feelingsoo@naver.com", is_authenticated: bool = False) -> None:
+def render_bottom_benchmark_and_notice(admin_email: str = "feelingsoo@naver.com", is_authenticated: bool = False, key_prefix: str = "btm") -> None:
     """
     4. 본문 하단: 5열 로열 블루 공인 벤치마크 카드(클릭 시 6대 공인기준 상세 페이지 이동) + 공지 바
     """
@@ -1432,19 +1455,19 @@ def render_bottom_benchmark_and_notice(admin_email: str = "feelingsoo@naver.com"
 
     pb1, pb2, pb3, pb4, pb5 = st.columns(5)
     with pb1:
-        if st.button("🏛️ KIDP 디자인 대가기준", use_container_width=True, key="pb_btn_1"):
+        if st.button("🏛️ KIDP 디자인 대가기준", use_container_width=True, key=f"{key_prefix}_pb_btn_1"):
             navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
     with pb2:
-        if st.button("💻 KOSA SW기술자 임금", use_container_width=True, key="pb_btn_2"):
+        if st.button("💻 KOSA SW기술자 임금", use_container_width=True, key=f"{key_prefix}_pb_btn_2"):
             navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
     with pb3:
-        if st.button("🏭 KBIZ 시중노임단가", use_container_width=True, key="pb_btn_3"):
+        if st.button("🏭 KBIZ 시중노임단가", use_container_width=True, key=f"{key_prefix}_pb_btn_3"):
             navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
     with pb4:
-        if st.button("⚙️ KENCA 엔지니어링 단가", use_container_width=True, key="pb_btn_4"):
+        if st.button("⚙️ KENCA 엔지니어링 단가", use_container_width=True, key=f"{key_prefix}_pb_btn_4"):
             navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
     with pb5:
-        if st.button("⚖️ 조달청·근로기준법 기준", use_container_width=True, key="pb_btn_5"):
+        if st.button("⚖️ 조달청·근로기준법 기준", use_container_width=True, key=f"{key_prefix}_pb_btn_5"):
             navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
 
     inject_portal_click_bridge()

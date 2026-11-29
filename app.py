@@ -63,6 +63,7 @@ from auditor.mogam_theme import (
     render_state_card,
     render_mogam_footer,
     navigate_to_feature,
+    sync_pending_navigation_state,
     render_public_benchmarks_detail_page,
     FEATURE_PAGES,
 )
@@ -107,6 +108,9 @@ def get_workbook_sheet_names(file_path: str):
         return []
 
 def main():
+    # 0-0. 모든 위젯 생성 전 예약된 네비게이션 및 위젯 상태를 안전하게 동기화 (StreamlitAPIException 원천 차단)
+    sync_pending_navigation_state()
+
     # 0. 최상단 보안 접근통제 게이트 (비로그인 시 NICE지키미 스타일 메인 포털 + 로그인/가입승인 게이트 노출)
     if not enforce_authentication_gate():
         return
@@ -323,7 +327,6 @@ def main():
     rev_file_name = ""
 
     if target_supply_mode == "📂 [듀얼 직접 업로드] 기준 견적서 & 비교 견적서 2개 모두 직접 업로드":
-        st.session_state["use_sample_change"] = False
         st.sidebar.markdown("##### 1️⃣ 기준(확정) 견적서")
         u_dual_baseline = st.sidebar.file_uploader(
             "기준 견적서 파일 (.xlsx) *",
@@ -363,7 +366,6 @@ def main():
             st.sidebar.success(f"2️⃣ 비교 견적서 공급됨: `{rev_file_name}`")
 
     elif target_supply_mode == "📁 신규 비교 견적서 직접 업로드 (1단계 기준과 대조)":
-        st.session_state["use_sample_change"] = False
         rev_uploaded = st.sidebar.file_uploader(
             "진단받을 신규 견적서 파일 (.xlsx) *",
             type=["xlsx"],
@@ -377,7 +379,6 @@ def main():
                 st.session_state["active_feature_page"] = "AUDIT_CROSS"
             st.sidebar.success(f"신규 파일 공급됨: {rev_file_name}")
     else:
-        st.session_state["use_sample_change"] = True
         sample_options = [
             ("모의견적서_2026_갤럭시전시_테스트.xlsx", "🧪 2026 갤럭시 전시 공사 모의견적서 (적정성 진단 테스트)"),
             ("전시_홍대점_변경내역.xlsx", "홍대점 전시 공사 변경 내역서 (전시 샘플)"),
@@ -408,12 +409,38 @@ def main():
             rev_file_input = str(sample_path)
             rev_file_name = sample_path.name
 
-    # 중앙 인라인 직접 업로드 파일이 있으면 우선 적용
+    # 본문 내 '데이터 업로드 & 업데이트 센터'에서 직접 업로드한 기준 견적서가 있으면 우선 적용
+    if st.session_state.get("center_direct_orig_upload") is not None:
+        u_orig_center = st.session_state["center_direct_orig_upload"]
+        orig_file_input = u_orig_center
+        orig_file_name = u_orig_center.name
+        clean_c_base = orig_file_name.replace(".xlsx", "").replace(".xls", "").replace("_", " ")
+        proj_id = "P_CENTER_BASELINE"
+        selected_proj = {
+            "project_id": proj_id,
+            "name": f"직접 업로드 기준: {clean_c_base}",
+            "client": "사용자 직접 업로드 기준",
+            "site": "현장 직접 지정",
+            "currency": currency,
+            "status": "사용자 업데이트 기준",
+            "default_sheet": None,
+        }
+
+    # 본문 내 '데이터 업로드 & 업데이트 센터'에서 직접 업로드한 비교 견적서가 있으면 우선 적용
     if st.session_state.get("center_direct_rev_upload") is not None:
         rev_file_input = st.session_state["center_direct_rev_upload"]
         rev_file_name = rev_file_input.name
         if st.session_state.get("active_feature_page") == "HOME":
             st.session_state["active_feature_page"] = "AUDIT_CROSS"
+    elif st.session_state.get("center_active_sample_fname"):
+        c_sfname = st.session_state["center_active_sample_fname"]
+        c_spath = next(
+            (p for p in [root_dir / "data" / c_sfname, root_dir / "data" / "samples" / c_sfname] if p.exists()),
+            None,
+        )
+        if c_spath:
+            rev_file_input = str(c_spath)
+            rev_file_name = c_spath.name
 
     # 메인 페이지에서 감리 기능을 클릭해 진입한 경우, 파일 미업로드 시 모의견적서를 자동 장착하여 즉시 기능 이용 가능하도록 처리
     if active_page.startswith("AUDIT_") and not rev_file_input:
@@ -723,6 +750,7 @@ def main():
             baseline_sub=f"기준 시트: {orig_file_name} ({sheet_orig_selected})",
             target_title=f"비교: {format_currency(summary.get('rev_total', 0.0), currency)}",
             target_sub=f"진단 시트: {rev_file_name} ({sheet_rev_selected})",
+            key_prefix="audit_detail_hero",
         )
 
         # 현재 대조 중인 시트 안내
@@ -789,16 +817,18 @@ def main():
             total_excess_cost, fair_count, caution_count, excess_count, currency=currency
         )
 
-        # 상단 기능 페이지 네비게이션 바 & 직접 파일 업로드/모의견적서 다운로드 바
+        # 상단 기능 페이지 네비게이션 바 & 5단계 실행 상태 배지 + 통합 데이터 업로드/업데이트 센터
         curr_feat_info = FEATURE_PAGES.get(active_page, FEATURE_PAGES["AUDIT_CROSS"])
-        nav_top_c1, nav_top_c2, nav_top_c3 = st.columns([1.1, 2.5, 1.3])
+        nav_top_c1, nav_top_c2, nav_top_c3 = st.columns([1.05, 2.65, 1.2])
         with nav_top_c1:
             if st.button("🏠 ← 메인 포털 홈으로", use_container_width=True, key="btn_audit_back_home"):
                 navigate_to_feature("HOME", auto_load_mock=False)
         with nav_top_c2:
             st.markdown(
-                f"<div style='padding: 8px 14px; background: #EEF4FF; border: 1px solid #BFDBFE; border-radius: 12px; font-size: 13.5px; font-weight: 800; color: #0066FF;'>"
-                f"📍 현재 실행 중인 기능 페이지: {curr_feat_info['icon']} {curr_feat_info['title']} &nbsp;|&nbsp; 대조 파일: {rev_file_name}</div>",
+                f"<div style='padding: 9px 16px; background: #ECFDF5; border: 1.5px solid #A7F3D0; border-radius: 12px; font-size: 13.5px; font-weight: 800; color: #059669; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;'>"
+                f"<span>📍 {curr_feat_info['icon']} {curr_feat_info['title']}</span>"
+                f"<span style='background:#FFFFFF; color:#0066FF; padding:2px 10px; border-radius:999px; font-size:12px; border:1px solid #BFDBFE;'>● [SUCCESS] AI 감리 완료 ({len(orig_items)}건 ⟷ {len(rev_items)}건)</span>"
+                f"</div>",
                 unsafe_allow_html=True,
             )
         with nav_top_c3:
@@ -813,12 +843,37 @@ def main():
                     key="btn_dl_mock_xlsx_audit_top"
                 )
 
-        with st.expander("📂 다른 모의견적서 또는 신규 비교 견적서(.xlsx) 직접 업로드하여 진단하기", expanded=False):
-            st.file_uploader(
-                "여기에 신규 비교 견적서(.xlsx)를 업로드하면 즉시 적정성 진단 결과가 갱신됩니다.",
-                type=["xlsx"],
-                key="center_direct_rev_upload",
-            )
+        with st.expander("📂 [데이터 업로드 & 실시간 업데이트 센터] 기준 견적서 · 비교(모의) 견적서 직접 업로드 또는 샘플 교체", expanded=False):
+            st.caption("현재 페이지에서 기준 견적서와 진단받을 비교 견적서(.xlsx)를 즉시 새로 업로드하거나 다른 샘플로 교체하여 재진단(RETRY/UPDATE)할 수 있습니다.")
+            up_col_base, up_col_rev, up_col_sample = st.columns([1.2, 1.2, 1.1])
+            with up_col_base:
+                st.markdown("**1️⃣ 기준(확정) 견적서 업데이트 (.xlsx)**")
+                st.file_uploader(
+                    f"현재 기준: {orig_file_name}",
+                    type=["xlsx"],
+                    key="center_direct_orig_upload",
+                    help="새 기준 견적서를 업로드하면 현재 기준 가이드를 즉시 대체합니다."
+                )
+            with up_col_rev:
+                st.markdown("**2️⃣ 진단받을 비교·모의 견적서 업로드 (.xlsx)**")
+                st.file_uploader(
+                    f"현재 비교: {rev_file_name}",
+                    type=["xlsx"],
+                    key="center_direct_rev_upload",
+                    help="진단받을 신규 비교 견적서 또는 모의견적서(.xlsx)를 업로드하면 즉시 재분석합니다."
+                )
+            with up_col_sample:
+                st.markdown("**3️⃣ 내장 모의견적서·실적 샘플 즉시 전환**")
+                quick_samples = [
+                    ("모의견적서_2026_갤럭시전시_테스트.xlsx", "🧪 2026 갤럭시 전시 모의견적서 (53점/과다7건)"),
+                    ("전시_홍대점_변경내역.xlsx", "🏢 홍대점 전시 공사 변경내역서"),
+                    ("P001_변경내역.xlsx", "🔬 국립과학관 체험전시 변경내역서"),
+                ]
+                for s_idx, (s_fn, s_lbl) in enumerate(quick_samples):
+                    if st.button(s_lbl, use_container_width=True, key=f"btn_center_swap_sample_{s_idx}"):
+                        st.session_state["center_active_sample_fname"] = s_fn
+                        st.session_state.pop("center_direct_rev_upload", None)
+                        st.rerun()
 
         # 메인 페이지에서 클릭한 기능 탭이 가장 첫 번째(기본 활성 탭)로 열리도록 동적 정렬
         tab_defs = [
@@ -1173,29 +1228,63 @@ def main():
 
             st.markdown("---")
             st.subheader("📑 공식 감리 진단서 및 시정 요구서 발행")
-            if st.button("🏛️ 공문형 정식 감리 진단서 생성하기", type="primary", key="btn_gen_audit_report"):
-                audit_report_doc = generate_audit_judgment_report(
-                    diagnosed_estimates, diagnosed_labor, summary, selected_proj.get("name", "프로젝트")
+            gen_rep_c1, gen_rep_c2 = st.columns([2, 1])
+            with gen_rep_c1:
+                btn_gen_official = st.button(
+                    "🏛️ 공문형 정식 감리 진단서 생성 / 재생성하기 (AI 감독관 직인 포함)",
+                    type="primary",
+                    use_container_width=True,
+                    key="btn_gen_audit_report",
                 )
+            with gen_rep_c2:
+                if st.session_state.get("generated_official_audit_doc"):
+                    st.success("● [SUCCESS] 공문 진단서 발행 완료")
+                else:
+                    st.info("● [READY] 클릭 시 즉시 공문 생성")
+
+            if btn_gen_official:
+                with st.spinner("⏳ [RUNNING] 6대 공공 기준 및 항목별 판정 근거를 종합하여 공문형 정식 감리 진단서를 작성 중입니다..."):
+                    st.session_state["generated_official_audit_doc"] = generate_audit_judgment_report(
+                        diagnosed_estimates, diagnosed_labor, summary, selected_proj.get("name", "프로젝트")
+                    )
+
+            if st.session_state.get("generated_official_audit_doc"):
+                audit_report_doc = st.session_state["generated_official_audit_doc"]
                 st.markdown(audit_report_doc)
                 st.download_button(
-                    "📥 공식 감리 진단서 마크다운 다운로드",
+                    "📥 공식 감리 진단서 마크다운(.md) 다운로드",
                     data=audit_report_doc.encode("utf-8"),
                     file_name=f"견적감리진단서_{proj_id}_{sheet_orig_selected}.md",
-                    mime="text/markdown"
+                    mime="text/markdown",
+                    use_container_width=True,
+                    key="btn_dl_generated_official_audit_doc",
                 )
 
-        # 0.4 전시·BTL AI 활용 작업시간 및 비용 비교 분석기 (출력 A~F)
+        # 0.4 전시·BTL AI 활용 작업시간 및 비용 비교 분석기 전용 화면 이동
         with tab_ai_cost:
-            render_ai_cost_analyzer_ui()
+            st.subheader("⏱️ 전시·BTL AI 활용 작업시간 및 비용 비교 분석기 (출력 A~F)")
+            st.info("AI 활용 작업시간·비용 비교 분석기는 전용 독립 워크스페이스에서 전체 11개 입력 항목과 A~F 표준 리포트를 제공합니다.")
+            if st.button("⏱️ AI 활용 작업시간·비용 비교 분석기 전용 페이지 즉시 열기 →", type="primary", use_container_width=True, key="btn_tab_go_aicost"):
+                navigate_to_feature("AI_COST_ANALYZER", auto_load_mock=False)
 
-        # 0.5 비전 AI 이미지 예상 견적 산출기
+        # 0.5 비전 AI 이미지 예상 견적 산출기 전용 화면 이동
         with tab_vision:
-            render_vision_estimator_ui(currency)
+            st.subheader("📷 비전 AI 이미지 기반 예상 견적 산출기 & 44종 키트 DB")
+            st.info("3D 투시도·현장 사진 비전 분석 및 44종 실물 제작 키트 라이브러리는 전용 워크스페이스에서 즉시 실행됩니다.")
+            vc_b1, vc_b2 = st.columns(2)
+            with vc_b1:
+                if st.button("📷 비전 AI 투시도 예상견적 산출기 열기 →", type="primary", use_container_width=True, key="btn_tab_go_vision_est"):
+                    navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
+            with vc_b2:
+                if st.button("📚 25.6억 · 44종 실물 키트 정산 DB 열람하기 →", use_container_width=True, key="btn_tab_go_vision_lib"):
+                    navigate_to_feature("VISION_LIBRARY", auto_load_mock=False)
 
-        # 0.6 과거 실적 자산화 & AI 학습 스튜디오
+        # 0.6 과거 실적 자산화 & AI 학습 스튜디오 전용 화면 이동
         with tab_learning:
-            render_learning_studio_ui(currency)
+            st.subheader("🧠 과거 실적 자산화 & AI 학습 스튜디오")
+            st.info("클라이언트 확정 견적서(XLSX) 및 현장 사진 영구 학습·자산화 스튜디오 전용 페이지로 이동합니다.")
+            if st.button("🧠 과거 실적 자산화 & AI 학습 스튜디오 전용 페이지 열기 →", type="primary", use_container_width=True, key="btn_tab_go_learning"):
+                navigate_to_feature("LEARNING_STUDIO", auto_load_mock=False)
 
         # 1. 신호등 감리 리포트
         with tab_traffic:
@@ -1260,15 +1349,32 @@ def main():
             target_item_selected = st.selectbox("질의 대상 항목 선택", item_names if item_names else ["전체"])
             target_obj = next((it for it in analyzed_estimates if it["항목명"] == target_item_selected), None)
 
-            if st.button("🚀 정식 소명 답변서 생성하기", type="primary"):
-                response_doc = generate_automated_response(faq_choice, target_obj, currency)
+            inq_c1, inq_c2 = st.columns([2, 1])
+            with inq_c1:
+                btn_gen_faq = st.button("🚀 정식 소명 답변서 생성 / 업데이트하기", type="primary", use_container_width=True, key="btn_gen_faq_response")
+            with inq_c2:
+                if st.session_state.get("generated_faq_response_doc"):
+                    st.success("● [SUCCESS] 소명 답변서 생성 완료")
+                else:
+                    st.info("● [READY] 클릭 시 소명 답변서 즉시 생성")
+
+            if btn_gen_faq:
+                with st.spinner("⏳ [RUNNING] 선택한 질의 유형과 품목의 수량·단가 변동 데이터를 결합하여 소명 답변서를 생성 중입니다..."):
+                    st.session_state["generated_faq_response_doc"] = generate_automated_response(faq_choice, target_obj, currency)
+                    st.session_state["generated_faq_item_name"] = target_item_selected
+
+            if st.session_state.get("generated_faq_response_doc"):
+                response_doc = st.session_state["generated_faq_response_doc"]
+                saved_item_name = st.session_state.get("generated_faq_item_name", target_item_selected)
                 st.markdown("---")
                 st.markdown(response_doc)
                 st.download_button(
-                    "📥 소명 답변서 마크다운 저장",
+                    "📥 소명 답변서 마크다운(.md) 저장",
                     data=response_doc.encode("utf-8"),
-                    file_name=f"소명서_{target_item_selected}.md",
-                    mime="text/markdown"
+                    file_name=f"소명서_{saved_item_name}.md",
+                    mime="text/markdown",
+                    use_container_width=True,
+                    key="btn_dl_faq_response_md",
                 )
 
         # 5. 연결 확인
@@ -1320,7 +1426,7 @@ def main():
 
     # 4. 본문 하단: 공인 벤치마크 요약 · 공지사항 · 클린 화이트 푸터
     st.markdown('<div style="height: 32px;"></div>', unsafe_allow_html=True)
-    render_bottom_benchmark_and_notice()
+    render_bottom_benchmark_and_notice(is_authenticated=True, key_prefix="audit_detail_btm")
     render_mogam_footer()
 
 if __name__ == "__main__":

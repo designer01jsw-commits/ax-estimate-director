@@ -27,7 +27,7 @@ from auditor.diagnostics import (
     diagnose_estimate_item,
     OFFICIAL_BENCHMARKS
 )
-from auditor.mogam_theme import render_page_section_header
+from auditor.mogam_theme import render_page_section_header, navigate_to_feature
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 IMAGES_DIR = DATA_DIR / "learned_images"
@@ -40,6 +40,12 @@ def render_vision_estimator_ui(currency: str = "KRW", default_view: str = "estim
         description="전시 부스, 팝업스토어, 체험 키트의 현장 사진·3D 투시도·제작 도면을 분석하여 실제 44개 프로젝트 정산 백데이터 및 6대 공공 기준(KIDP · KOSA · KENCA · KBIZ · 근로기준법 · 조달청)에 부합하는 예상 견적서(XLSX)를 즉시 산출합니다.",
         badge_text="44종 실물 키트 DB 연동",
     )
+    vu_nav1, vu_nav2 = st.columns([1.2, 2.8])
+    with vu_nav1:
+        if st.button("🏠 ← 메인 포털 홈으로", use_container_width=True, key="btn_vision_back_home"):
+            navigate_to_feature("HOME", auto_load_mock=False)
+    with vu_nav2:
+        st.info("💡 실물 키트 백데이터 프리셋을 선택하거나 내 컴퓨터에서 3D 투시도·현장 사진(PNG/JPG)을 직접 업로드하여 예상 견적서(XLSX)를 산출할 수 있습니다.")
 
     if default_view == "library":
         tab_library, tab_estimator = st.tabs([
@@ -204,9 +210,10 @@ def render_estimator_tab():
 
         btn_run = st.button("🔍 AI 비전 분석 및 예상 견적서 산출", type="primary", use_container_width=True, key="v_btn_run")
 
-    # 3. 비전 분석 및 견적 산출 실행
-    if btn_run or "last_vision_estimate" in st.session_state:
-        if btn_run and active_image_bytes:
+    # 3. 비전 분석 및 견적 산출 실행 (최초 진입 또는 라이브러리 키트 적용 시에도 즉시 자동 산출하여 결과를 바로 표시)
+    auto_trigger = bool(st.session_state.pop("auto_run_vision_once", False)) or ("last_vision_estimate" not in st.session_state and active_image_bytes is not None)
+    if btn_run or auto_trigger or "last_vision_estimate" in st.session_state:
+        if (btn_run or auto_trigger) and active_image_bytes:
             with st.spinner("🤖 이미지를 정밀 분석하여 백데이터 및 6대 공공 기준 기반 예상 견적서를 산출 중입니다..."):
                 features = analyze_image_features(active_image_bytes, hints=input_hints)
                 options = {
@@ -462,5 +469,6 @@ def render_kit_library_tab():
                         if not matched_preset:
                             matched_preset = "M02_CXP"
                         st.session_state["selected_library_preset"] = matched_preset
-                        st.session_state["v_preset_sel"] = matched_preset
-                        st.success(f"[{kit.get('kit_id')}] 사양이 비전 견적기에 적용되었습니다! 상단 '⚡ AI 비전 견적 산출기' 탭을 확인하세요.")
+                        st.session_state.pop("v_preset_sel", None)
+                        st.session_state["auto_run_vision_once"] = True
+                        navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)

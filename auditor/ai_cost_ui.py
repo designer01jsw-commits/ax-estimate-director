@@ -17,6 +17,7 @@ from auditor.mogam_theme import (
     clean_html,
     render_page_section_header,
     render_state_card,
+    navigate_to_feature,
 )
 
 
@@ -31,6 +32,26 @@ def render_ai_cost_analyzer_ui() -> None:
         ),
         badge_text="10대 분석원칙 · A~F 표준출력",
     )
+    ac_nav1, ac_nav2 = st.columns([1.2, 2.8])
+    with ac_nav1:
+        if st.button("🏠 ← 메인 포털 홈으로", use_container_width=True, key="btn_aicost_back_home"):
+            navigate_to_feature("HOME", auto_load_mock=False)
+    with ac_nav2:
+        st.success("● [SUCCESS] 10대 분석 원칙 검증 및 출력 A~F 실시간 산출 엔진 가동 중 (하단 표나CSV/엑셀 업로드로 작업 데이터를 즉시 업데이트할 수 있습니다)")
+
+    with st.expander("📂 [작업 데이터 CSV/XLSX 업로드] 외부 세부 작업별 시간·단가표 업로드하여 업데이트하기", expanded=False):
+        st.caption("필수 컬럼(`task_name`, `trad_hours`, `trad_rate`, `ai_hours`, `ai_rate`)이 포함된 CSV 또는 XLSX 파일을 업로드하면 아래 작업 비교표에 즉시 반영됩니다.")
+        u_ac_file = st.file_uploader("세부 작업 시간·단가 파일 업로드 (.csv, .xlsx)", type=["csv", "xlsx"], key="u_aicost_tasks_file")
+        if u_ac_file is not None:
+            try:
+                if u_ac_file.name.lower().endswith(".csv"):
+                    df_up_tasks = pd.read_csv(u_ac_file)
+                else:
+                    df_up_tasks = pd.read_excel(u_ac_file)
+                st.session_state["uploaded_aicost_tasks_df"] = df_up_tasks
+                st.success(f"✅ 업로드 성공: {u_ac_file.name} ({len(df_up_tasks)}개 세부 작업 반영됨)")
+            except Exception as ex_ac:
+                st.error(f"파일 파싱 오류: {str(ex_ac)}")
 
     # 1. 프리셋 시나리오 선택 바
     preset_keys = list(PRESET_SCENARIOS.keys())
@@ -102,7 +123,7 @@ def render_ai_cost_analyzer_ui() -> None:
             "시간 또는 단가를 `0`으로 비워두면 사실처럼 꾸미지 않고 **'산출 보류'**로 판정하여 필요한 입력값을 안내합니다."
         )
 
-        df_init_tasks = pd.DataFrame(preset["tasks"])
+        df_init_tasks = st.session_state.get("uploaded_aicost_tasks_df", pd.DataFrame(preset["tasks"]))
         edited_tasks_df = st.data_editor(
             df_init_tasks,
             num_rows="dynamic",

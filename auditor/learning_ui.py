@@ -18,7 +18,7 @@ from auditor.learning_engine import (
     IMAGES_DIR
 )
 from auditor.vision_estimator import generate_preset_sample_image
-from auditor.mogam_theme import render_page_section_header
+from auditor.mogam_theme import render_page_section_header, navigate_to_feature
 
 def render_learning_studio_ui(currency: str = "KRW"):
     """과거 실적 학습 및 자산화 스튜디오 화면을 렌더링합니다."""
@@ -28,6 +28,12 @@ def render_learning_studio_ui(currency: str = "KRW"):
         description="성공적으로 제작 및 정산이 완료된 전시 부스·키트 실적(확정견적서 XLSX, 현장 사진, 최종 계약금액, 세부 사양)을 에이전트에 학습시켜 좌측 [1단계: 기준 견적서 데이터셋]에 새로운 공인 기준으로 영구 등록합니다.",
         badge_text="Data Flywheel 가동 중",
     )
+    lu_nav1, lu_nav2 = st.columns([1.2, 2.8])
+    with lu_nav1:
+        if st.button("🏠 ← 메인 포털 홈으로", use_container_width=True, key="btn_learning_back_home"):
+            navigate_to_feature("HOME", auto_load_mock=False)
+    with lu_nav2:
+        st.info("💡 아래 [➕ 새 프로젝트 실적 학습시키기] 탭에서 확정 견적서(.xlsx) 또는 현장 사진을 업로드하면 즉시 AI 기준 데이터셋에 영구 반영됩니다.")
 
     stats = get_learning_statistics()
 
@@ -212,9 +218,8 @@ def render_learning_studio_ui(currency: str = "KRW"):
                 st.markdown("---")
                 st.info(f"💡 방금 등록된 기준 프로젝트: **{p_cur.get('name')}** (예산: ₩{p_cur.get('total_budget', 0):,d})")
                 if st.button("⚖️ [1단계] 방금 학습한 기준견적서로 신규 견적 비교·감리 시작하기", type="primary", use_container_width=True, key="btn_jump_to_audit_mode"):
-                    st.session_state["app_main_mode"] = "⚖️ 기준 견적서 정밀 감리 & 진단"
                     st.session_state["selected_proj_id"] = p_cur["project_id"]
-                    st.rerun()
+                    navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
 
         # B. 사진/도면 기반 비전 AI 실적 등록
         with sub_tab_img:
@@ -317,6 +322,5 @@ def render_learning_studio_ui(currency: str = "KRW"):
                 st.markdown("---")
                 st.info(f"💡 방금 등록된 기준 프로젝트: **{p_cur.get('name')}** (예산: ₩{p_cur.get('total_budget', 0):,d})")
                 if st.button("⚖️ [1단계] 방금 학습한 기준견적서로 신규 견적 비교·감리 시작하기", type="primary", use_container_width=True, key="btn_jump_to_audit_from_img"):
-                    st.session_state["app_main_mode"] = "⚖️ 기준 견적서 정밀 감리 & 진단"
                     st.session_state["selected_proj_id"] = p_cur["project_id"]
-                    st.rerun()
+                    navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
