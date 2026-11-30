@@ -1064,24 +1064,24 @@ def render_hero_status_section(
     html = f"""
     <section id="sec-hero-cards">
         <div class="nice-hero-grid">
-            <div class="nice-hero-card-white" data-nav-btn="모의견적서 진단 실행">
+            <div class="nice-hero-card-white" style="background: linear-gradient(145deg, #0066FF 0%, #0052CC 100%) !important; border: 2px solid #0047B3 !important; color: #FFFFFF !important; box-shadow: 0 12px 28px rgba(0, 102, 255, 0.22) !important;" data-nav-btn="내 견적 올려서 진단받기">
                 <div>
-                    <div style="font-size: 13.5px; font-weight: 700; color: #0066FF; margin-bottom: 6px;">양식초월 7대 공종 자동분해 (클릭하여 이동)</div>
-                    <div style="font-size: 22px; font-weight: 800; color: #191F28; line-height: 1.3; margin-bottom: 8px;">
-                        {target_title} &gt;
+                    <div style="display: inline-block; background: rgba(255,255,255,0.22); color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px; margin-bottom: 10px;">메인 기능 1 · 양식초월 7대 공종 자동분해</div>
+                    <div style="font-size: 22px; font-weight: 900; color: #FFFFFF; line-height: 1.3; margin-bottom: 8px;">
+                        📤 {target_title} &gt;
                     </div>
-                    <div style="font-size: 13.5px; color: #667085; line-height: 1.5;">
+                    <div style="font-size: 13.5px; color: rgba(255,255,255,0.9); line-height: 1.5;">
                         {target_sub}
                     </div>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 18px;">
                     <div style="display: flex; align-items: center; gap: 6px;">
-                        <span style="width: 22px; height: 6px; border-radius: 99px; background: #0066FF; display: inline-block;"></span>
-                        <span style="width: 6px; height: 6px; border-radius: 50%; background: #D0D5DD; display: inline-block;"></span>
-                        <span style="font-size: 11.5px; color: #0066FF; font-weight: 800; margin-left: 2px;">바로 실행 →</span>
+                        <span style="width: 22px; height: 6px; border-radius: 99px; background: #FFFFFF; display: inline-block;"></span>
+                        <span style="width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.5); display: inline-block;"></span>
+                        <span style="font-size: 12px; color: #FFFFFF; font-weight: 800; margin-left: 2px;">바로 실행 →</span>
                     </div>
-                    <div style="width: 72px; height: 72px; border-radius: 20px; background: #EFF6FF; border: 1px solid #DBEAFE; display: flex; align-items: center; justify-content: center; font-size: 34px;">
-                        🔐
+                    <div style="width: 68px; height: 68px; border-radius: 20px; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); display: flex; align-items: center; justify-content: center; font-size: 32px;">
+                        📊
                     </div>
                 </div>
             </div>
@@ -1117,21 +1117,21 @@ def render_hero_status_section(
                 </div>
             </div>
 
-            <div class="nice-hero-card-white" data-nav-btn="이미지 올려서 예상 견적받기">
+            <div class="nice-hero-card-white" style="background: #EFEAFF !important; border: 2px solid #C4B5FD !important; box-shadow: 0 12px 28px rgba(107, 33, 255, 0.12) !important;" data-nav-btn="이미지 올려서 예상 견적받기">
                 <div>
-                    <div style="font-size: 13.5px; font-weight: 700; color: #6B21FF; margin-bottom: 6px;">
-                        비전 AI 공간·키트 자동 산출 ({baseline_title})
+                    <div style="display: inline-block; background: #6B21FF; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px; margin-bottom: 10px;">
+                        메인 기능 2 · 비전 AI 공간·키트 산출
                     </div>
                     <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px;">
-                        <span style="font-family: 'Inter', 'Pretendard', sans-serif; font-size: 22px; font-weight: 800; color: #191F28; line-height: 1.25;">이미지 올려서 예상 견적받기 &gt;</span>
+                        <span style="font-family: 'Inter', 'Pretendard', sans-serif; font-size: 22px; font-weight: 900; color: #191F28; line-height: 1.25;">📷 이미지 올려서 예상 견적받기 &gt;</span>
                     </div>
-                    <div style="font-size: 13.5px; color: #667085; line-height: 1.45;">
-                        3D 투시도·현장 사진 한 장으로 공인 단가 기반 예상 견적서(.xlsx) 즉시 산출
+                    <div style="font-size: 13.5px; color: #4C1D95; font-weight: 500; line-height: 1.45;">
+                        3D 투시도·현장 사진 한 장으로 44종 키트 DB({baseline_title}) 기반 예상 견적서(.xlsx) 즉시 산출
                     </div>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 14px;">
                     <span style="font-size: 12px; color: #6B21FF; font-weight: 800;">바로 실행 →</span>
-                    <div style="width: 64px; height: 64px; border-radius: 20px; background: #F3E8FF; border: 1px solid #E9D5FF; color: #6B21FF; display: flex; align-items: center; justify-content: center; font-size: 32px;">
+                    <div style="width: 68px; height: 68px; border-radius: 20px; background: #FFFFFF; border: 1.5px solid #DDD6FE; color: #6B21FF; display: flex; align-items: center; justify-content: center; font-size: 32px; box-shadow: 0 4px 12px rgba(107, 33, 255, 0.12);">
                         📷
                     </div>
                 </div>

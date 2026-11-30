@@ -208,22 +208,26 @@ def render_main_home_upload_hero(key_prefix: str = "home_hero") -> None:
         st.markdown(
             clean_html(
                 """
-                <div style="background: linear-gradient(135deg, #FFFFFF 0%, #EFF6FF 100%); border: 2.5px solid #0066FF; border-radius: 22px; padding: 26px 26px 18px 26px; margin-bottom: 12px; box-shadow: 0 10px 28px rgba(0, 102, 255, 0.08);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <span style="background: #0066FF; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 5px 14px; border-radius: 999px;">CORE SERVICE 01 · 견적 적정성 진단</span>
-                        <span style="font-size: 28px;">📊</span>
+                <div style="background: linear-gradient(145deg, #0066FF 0%, #0052CC 100%); color: #FFFFFF; border: 2px solid #0047B3; border-radius: 22px; padding: 26px 26px 20px 26px; margin-bottom: 12px; box-shadow: 0 14px 32px rgba(0, 102, 255, 0.24);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="background: rgba(255, 255, 255, 0.22); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.35); font-size: 12.5px; font-weight: 800; padding: 5px 14px; border-radius: 999px;">
+                            메인 기능 1 · 견적 적정성 진단
+                        </span>
+                        <div style="width: 48px; height: 48px; border-radius: 14px; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.32); display: flex; align-items: center; justify-content: center; font-size: 26px;">
+                            📊
+                        </div>
                     </div>
-                    <h2 style="margin: 0 0 8px 0 !important; font-size: 24px !important; font-weight: 900 !important; color: #191F28 !important; letter-spacing: -0.02em;">
+                    <h2 style="margin: 0 0 8px 0 !important; font-size: 25px !important; font-weight: 900 !important; color: #FFFFFF !important; letter-spacing: -0.02em;">
                         📤 내 견적 올려서 진단받기
                     </h2>
-                    <p style="margin: 0 0 12px 0; font-size: 14px; color: #4E5968; line-height: 1.55;">
-                        검토할 견적서를 업로드하면 AI가 <strong>10대 비용 분해 · '1식' 항목 세부 분해 · 공공기관 단가 비교 · 5대 적정성(GREEN/YELLOW/RED) 진단</strong> 및 종합 보고서까지 자동 완성합니다.
+                    <p style="margin: 0 0 14px 0; font-size: 14px; color: rgba(255, 255, 255, 0.92); line-height: 1.55;">
+                        검토할 견적서를 업로드하면 AI가 <strong style="color: #FFFFFF; text-decoration: underline;">10대 비용 분해 · '1식' 항목 세부 분해 · 공공기관 단가 비교 · 5대 적정성(GREEN/YELLOW/RED) 진단</strong> 및 종합 보고서까지 자동 완성합니다.
                     </p>
                     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                        <span class="mc-pill-chip mc-chip-blue">📄 PDF</span>
-                        <span class="mc-pill-chip mc-chip-blue">📊 XLSX / XLS</span>
-                        <span class="mc-pill-chip mc-chip-blue">📑 CSV</span>
-                        <span class="mc-pill-chip mc-chip-green">⚡ 업로드 즉시 진단 이동</span>
+                        <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;">📄 PDF</span>
+                        <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;">📊 XLSX / XLS</span>
+                        <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;">📑 CSV</span>
+                        <span style="background: #FFFFFF; color: #0066FF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">⚡ 업로드 즉시 진단 이동</span>
                     </div>
                 </div>
                 """
@@ -277,21 +281,25 @@ def render_main_home_upload_hero(key_prefix: str = "home_hero") -> None:
         st.markdown(
             clean_html(
                 """
-                <div style="background: linear-gradient(135deg, #FFFFFF 0%, #F5F0FF 100%); border: 2.5px solid #6B21FF; border-radius: 22px; padding: 26px 26px 18px 26px; margin-bottom: 12px; box-shadow: 0 10px 28px rgba(107, 33, 255, 0.08);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <span style="background: #6B21FF; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 5px 14px; border-radius: 999px;">CORE SERVICE 02 · 비전 AI 예상견적</span>
-                        <span style="font-size: 28px;">📷</span>
+                <div style="background: #EFEAFF; border: 2.5px solid #C4B5FD; border-radius: 22px; padding: 26px 26px 20px 26px; margin-bottom: 12px; box-shadow: 0 14px 32px rgba(107, 33, 255, 0.12);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="background: #6B21FF; color: #FFFFFF; font-size: 12.5px; font-weight: 800; padding: 5px 14px; border-radius: 999px;">
+                            메인 기능 2 · 비전 AI 예상견적
+                        </span>
+                        <div style="width: 48px; height: 48px; border-radius: 14px; background: #FFFFFF; border: 1px solid #DDD6FE; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 4px 12px rgba(107, 33, 255, 0.12);">
+                            📷
+                        </div>
                     </div>
-                    <h2 style="margin: 0 0 8px 0 !important; font-size: 24px !important; font-weight: 900 !important; color: #191F28 !important; letter-spacing: -0.02em;">
+                    <h2 style="margin: 0 0 8px 0 !important; font-size: 25px !important; font-weight: 900 !important; color: #191F28 !important; letter-spacing: -0.02em;">
                         📷 이미지 올려서 예상 견적받기
                     </h2>
-                    <p style="margin: 0 0 12px 0; font-size: 14px; color: #4E5968; line-height: 1.55;">
-                        전시 부스 <strong>3D 투시도 · 현장 사진 · 키트 렌더링 이미지</strong>를 올리면 AI가 자재·가공 복잡도를 인식하고 <strong>25.6억 44종 실물 정산 DB 및 6대 공인단가 기반 예상 견적서(.xlsx)</strong>를 산출합니다.
+                    <p style="margin: 0 0 14px 0; font-size: 14px; color: #4C1D95; line-height: 1.55;">
+                        전시 부스 <strong style="color: #5B21B6;">3D 투시도 · 현장 사진 · 키트 렌더링 이미지</strong>를 올리면 AI가 자재·가공 복잡도를 인식하고 <strong style="color: #5B21B6;">25.6억 44종 실물 정산 DB 및 6대 공인단가 기반 예상 견적서(.xlsx)</strong>를 산출합니다.
                     </p>
                     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                        <span class="mc-pill-chip mc-chip-violet">🖼️ PNG / JPG / WEBP</span>
-                        <span class="mc-pill-chip mc-chip-violet">📐 3D 투시도 · 현장사진</span>
-                        <span class="mc-pill-chip mc-chip-green">⚡ 업로드 즉시 예상견적 산출</span>
+                        <span style="background: #FFFFFF; color: #6B21FF; border: 1px solid #DDD6FE; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">🖼️ PNG / JPG / WEBP</span>
+                        <span style="background: #FFFFFF; color: #6B21FF; border: 1px solid #DDD6FE; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">📐 3D 투시도 · 현장사진</span>
+                        <span style="background: #6B21FF; color: #FFFFFF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">⚡ 업로드 즉시 예상견적 산출</span>
                     </div>
                 </div>
                 """

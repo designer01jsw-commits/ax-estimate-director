@@ -345,19 +345,25 @@ def enforce_authentication_gate() -> bool:
                         📩 승인·보안 메일 수신처: {ADMIN_EMAIL}
                     </span>
                 </div>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px;">
-                    <div style="background: #FFFFFF; border: 1.5px solid #BFDBFE; border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; gap: 12px;">
-                        <span style="font-size: 26px;">📤</span>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px;">
+                    <div style="background: linear-gradient(145deg, #0066FF 0%, #0052CC 100%); color: #FFFFFF; border: 2px solid #0047B3; border-radius: 18px; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; gap: 14px; box-shadow: 0 10px 24px rgba(0, 102, 255, 0.22);">
                         <div>
-                            <div style="font-size: 15px; font-weight: 800; color: #191F28;">메인 기능 1 · 내 견적 올려서 진단받기</div>
-                            <div style="font-size: 12.5px; color: #667085;">로그인 즉시 PDF·XLSX·CSV 업로드 및 AI 적정성 진단 활성화</div>
+                            <span style="display: inline-block; background: rgba(255,255,255,0.22); color: #FFFFFF; font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;">MAIN TAB 01 · 진블루</span>
+                            <div style="font-size: 17.5px; font-weight: 900; color: #FFFFFF; letter-spacing: -0.01em;">📤 메인 기능 1 · 내 견적 올려서 진단받기</div>
+                            <div style="font-size: 13px; color: rgba(255,255,255,0.9); margin-top: 4px;">로그인 즉시 PDF·XLSX·CSV 업로드 및 AI 적정성 진단 활성화</div>
+                        </div>
+                        <div style="width: 50px; height: 50px; border-radius: 14px; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); display: flex; align-items: center; justify-content: center; font-size: 26px; flex-shrink: 0;">
+                            📊
                         </div>
                     </div>
-                    <div style="background: #FFFFFF; border: 1.5px solid #DDD6FE; border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; gap: 12px;">
-                        <span style="font-size: 26px;">📷</span>
+                    <div style="background: #EFEAFF; border: 2px solid #C4B5FD; border-radius: 18px; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; gap: 14px; box-shadow: 0 10px 24px rgba(107, 33, 255, 0.10);">
                         <div>
-                            <div style="font-size: 15px; font-weight: 800; color: #191F28;">메인 기능 2 · 이미지 올려서 예상 견적받기</div>
-                            <div style="font-size: 12.5px; color: #667085;">로그인 즉시 3D 투시도·현장 사진 업로드 및 비전 AI 견적 산출 활성화</div>
+                            <span style="display: inline-block; background: #6B21FF; color: #FFFFFF; font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;">MAIN TAB 02 · 연보라</span>
+                            <div style="font-size: 17.5px; font-weight: 900; color: #191F28; letter-spacing: -0.01em;">📷 메인 기능 2 · 이미지 올려서 예상 견적받기</div>
+                            <div style="font-size: 13px; color: #5B21B6; font-weight: 600; margin-top: 4px;">로그인 즉시 3D 투시도·현장 사진 업로드 및 비전 AI 견적 산출 활성화</div>
+                        </div>
+                        <div style="width: 50px; height: 50px; border-radius: 14px; background: #FFFFFF; border: 1px solid #DDD6FE; display: flex; align-items: center; justify-content: center; font-size: 26px; flex-shrink: 0; box-shadow: 0 4px 10px rgba(107, 33, 255, 0.12);">
+                            📷
                         </div>
                     </div>
                 </div>
