@@ -340,7 +340,7 @@ def enforce_authentication_gate() -> bool:
                     <h1 style="margin: 0 0 8px 0 !important; font-size: clamp(26px, 3vw, 34px) !important; font-weight: 900 !important; color: #191F28 !important; letter-spacing: -0.025em;">
                         CHEIL 지키미 · AI 견적감독관
                     </h1>
-                    <p style="margin: 0 auto; font-size: 15.5px; color: #667085;">
+                    <p style="margin: 0 auto; font-size: 15.5px; font-weight: 600; color: #191F28;">
                         먼저 로그인하신 후 원하시는 메인 기능 탭을 클릭해 다음 페이지에서 기능을 이용해 주세요.
                     </p>
                 </div>
@@ -377,7 +377,7 @@ def enforce_authentication_gate() -> bool:
                                 <span class="ax-card-chip" style="display: inline-flex; align-items: center; height: 30px; background: rgba(255,255,255,0.22); color: #FFFFFF !important; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">PDF · XLSX · CSV</span>
                                 <span class="ax-card-chip" style="display: inline-flex; align-items: center; height: 30px; background: rgba(255,255,255,0.22); color: #FFFFFF !important; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">공공단가 비교</span>
                             </div>
-                            <span class="ax-blue-cta-pill" style="display: inline-flex; align-items: center; height: 34px; background: #FFFFFF; color: #0066FF !important; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
+                            <span class="ax-blue-cta-pill" style="display: inline-flex; align-items: center; height: 34px; background: #FFFFFF; color: #191F28 !important; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
                         </div>
                     </div>
                     """
@@ -395,7 +395,7 @@ def enforce_authentication_gate() -> bool:
                     <div class="ax-main-equal-card ax-main-card-lavender" data-nav-btn="이미지 올려서 예상 견적받기 (로그인 후 다음 페이지 이동)">
                         <div>
                             <div style="display: flex; justify-content: space-between; align-items: center; height: 54px; margin-bottom: 18px;">
-                                <span style="display: inline-flex; align-items: center; height: 34px; background: #6B21FF; color: #FFFFFF !important; font-size: 13px; font-weight: 800; padding: 0 16px; border-radius: 999px;">
+                                <span style="display: inline-flex; align-items: center; height: 34px; background: #4C1D95; color: #FFFFFF !important; font-size: 13px; font-weight: 800; padding: 0 16px; border-radius: 999px;">
                                     MAIN TAB 02 · 이미지로 견적받기
                                 </span>
                                 <div style="width: 54px; height: 54px; border-radius: 16px; background: #FFFFFF; border: 1.5px solid #DDD6FE; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 4px 12px rgba(107, 33, 255, 0.12); flex-shrink: 0;">
@@ -405,16 +405,16 @@ def enforce_authentication_gate() -> bool:
                             <div style="height: 36px; display: flex; align-items: center; margin: 0 0 12px 0; font-size: 27px; font-weight: 900; color: #191F28 !important; letter-spacing: -0.025em; line-height: 1.2;">
                                 <span style="color: #191F28 !important;">이미지 올려서 예상 견적받기 &gt;</span>
                             </div>
-                            <div style="height: 76px; margin: 0; font-size: 15px; color: #4C1D95 !important; line-height: 1.62; overflow: hidden;">
+                            <div style="height: 76px; margin: 0; font-size: 15px; color: #191F28 !important; font-weight: 600; line-height: 1.62; overflow: hidden;">
                                 전시 부스 3D 투시도 · 현장 사진 · 키트 이미지를 올리면 비전 AI가 공간·자재 사양을 인식하여 44종 실물 정산 DB 및 공인 단가 기반 예상 견적서(.xlsx)를 산출합니다.
                             </div>
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; height: 50px; padding-top: 14px; border-top: 1px solid #DDD6FE; box-sizing: border-box;">
                             <div style="display: flex; gap: 8px; align-items: center;">
-                                <span style="display: inline-flex; align-items: center; height: 30px; background: #FFFFFF; color: #6B21FF !important; border: 1px solid #DDD6FE; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">PNG · JPG · WEBP</span>
-                                <span style="display: inline-flex; align-items: center; height: 30px; background: #FFFFFF; color: #6B21FF !important; border: 1px solid #DDD6FE; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">44종 실물 키트 DB</span>
+                                <span style="display: inline-flex; align-items: center; height: 30px; background: #FFFFFF; color: #191F28 !important; border: 1.5px solid #C4B5FD; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">PNG · JPG · WEBP</span>
+                                <span style="display: inline-flex; align-items: center; height: 30px; background: #FFFFFF; color: #191F28 !important; border: 1.5px solid #C4B5FD; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">44종 실물 키트 DB</span>
                             </div>
-                            <span style="display: inline-flex; align-items: center; height: 34px; background: #6B21FF; color: #FFFFFF !important; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
+                            <span style="display: inline-flex; align-items: center; height: 34px; background: #4C1D95; color: #FFFFFF !important; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
                         </div>
                     </div>
                     """
@@ -436,8 +436,8 @@ def enforce_authentication_gate() -> bool:
                     """
                     <div id="nice-auth-section" style="background: #FFFFFF; border: 2px solid #0066FF; border-radius: 22px; padding: 22px 26px 8px 26px; margin-bottom: 10px; box-shadow: 0 10px 28px rgba(0, 102, 255, 0.08);">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <span style="background: #E8F1FF; color: #0066FF; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px;">🔐 메인 기능 3 · 회원 로그인</span>
-                            <span style="font-size: 12px; color: #667085; font-weight: 600;">승인 회원 전용</span>
+                            <span style="background: #0052CC; color: #FFFFFF !important; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px;">🔐 메인 기능 3 · 회원 로그인</span>
+                            <span style="font-size: 12.5px; color: #191F28; font-weight: 800;">승인 회원 전용</span>
                         </div>
                         <div style="font-size: 20px; font-weight: 900; color: #191F28;">보안 로그인</div>
                     </div>

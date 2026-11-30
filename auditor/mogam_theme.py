@@ -703,41 +703,84 @@ def get_mogam_global_css() -> str:
             background-color: var(--bg-card) !important;
             border-right: 1px solid var(--border-color) !important;
         }
-        button[kind="primary"], .stButton > button[kind="primary"],
+        /* [명도 대비 원칙] 흰색 배경 버튼 = 진한 텍스트(#191F28) / 어두운 배경 버튼 = 밝은 흰색 텍스트(#FFFFFF) */
+        button[kind="secondary"],
+        .stButton > button[kind="secondary"],
+        [data-testid="stBaseButton-secondary"],
+        .stDownloadButton > button,
+        [data-testid="stFileUploader"] button {
+            background-color: #FFFFFF !important;
+            color: #191F28 !important;
+            border-radius: 12px !important;
+            padding: 9px 16px !important;
+            min-height: 42px !important;
+            font-size: 13.5px !important;
+            font-weight: 800 !important;
+            border: 1.5px solid #D0D5DD !important;
+            box-shadow: var(--shadow-subtle) !important;
+            transition: all 0.18s ease !important;
+        }
+        button[kind="secondary"] *,
+        .stButton > button[kind="secondary"] *,
+        [data-testid="stBaseButton-secondary"] *,
+        .stDownloadButton > button *,
+        [data-testid="stFileUploader"] button * {
+            color: #191F28 !important;
+            font-weight: 800 !important;
+        }
+        button[kind="secondary"]:hover,
+        .stButton > button[kind="secondary"]:hover,
+        [data-testid="stBaseButton-secondary"]:hover,
+        .stDownloadButton > button:hover,
+        [data-testid="stFileUploader"] button:hover {
+            border-color: #0052CC !important;
+            color: #191F28 !important;
+            background-color: #EEF4FF !important;
+        }
+        button[kind="secondary"]:hover *,
+        .stButton > button[kind="secondary"]:hover *,
+        [data-testid="stBaseButton-secondary"]:hover *,
+        .stDownloadButton > button:hover *,
+        [data-testid="stFileUploader"] button:hover * {
+            color: #191F28 !important;
+        }
+
+        button[kind="primary"],
+        .stButton > button[kind="primary"],
+        [data-testid="stBaseButton-primary"],
         [data-testid="stFormSubmitButton"] > button {
-            background: var(--brand-primary) !important;
+            background: #0052CC !important;
             color: #FFFFFF !important;
             border-radius: 12px !important;
             padding: 10px 18px !important;
             min-height: 44px !important;
             font-size: 14px !important;
-            font-weight: 700 !important;
-            border: 1px solid var(--brand-primary) !important;
-            box-shadow: 0 4px 12px rgba(0, 102, 255, 0.18) !important;
+            font-weight: 800 !important;
+            border: 1.5px solid #003D99 !important;
+            box-shadow: 0 4px 12px rgba(0, 82, 204, 0.22) !important;
             transition: all 0.18s ease !important;
         }
-        button[kind="primary"]:hover, .stButton > button[kind="primary"]:hover,
+        button[kind="primary"] *,
+        .stButton > button[kind="primary"] *,
+        [data-testid="stBaseButton-primary"] *,
+        [data-testid="stFormSubmitButton"] > button * {
+            color: #FFFFFF !important;
+            font-weight: 800 !important;
+        }
+        button[kind="primary"]:hover,
+        .stButton > button[kind="primary"]:hover,
+        [data-testid="stBaseButton-primary"]:hover,
         [data-testid="stFormSubmitButton"] > button:hover {
-            background: var(--brand-primary-hover) !important;
-            border-color: var(--brand-primary-hover) !important;
+            background: #003D99 !important;
+            border-color: #002966 !important;
+            color: #FFFFFF !important;
             transform: translateY(-1px) !important;
         }
-        button[kind="secondary"], .stButton > button, .stDownloadButton > button {
-            background-color: var(--bg-card) !important;
-            color: var(--text-primary) !important;
-            border-radius: 12px !important;
-            padding: 9px 16px !important;
-            min-height: 42px !important;
-            font-size: 13.5px !important;
-            font-weight: 700 !important;
-            border: 1px solid var(--border-color) !important;
-            box-shadow: var(--shadow-subtle) !important;
-            transition: all 0.18s ease !important;
-        }
-        button[kind="secondary"]:hover, .stButton > button:hover, .stDownloadButton > button:hover {
-            border-color: var(--brand-primary) !important;
-            color: var(--brand-primary) !important;
-            background-color: var(--brand-primary-soft) !important;
+        button[kind="primary"]:hover *,
+        .stButton > button[kind="primary"]:hover *,
+        [data-testid="stBaseButton-primary"]:hover *,
+        [data-testid="stFormSubmitButton"] > button:hover * {
+            color: #FFFFFF !important;
         }
 
         [data-testid="stWidgetLabel"] p {
@@ -777,17 +820,25 @@ def get_mogam_global_css() -> str:
             border-radius: 12px !important;
             padding: 10px 18px !important;
             font-size: 14.5px !important;
-            font-weight: 700 !important;
-            color: var(--text-secondary) !important;
-            background: transparent !important;
+            font-weight: 800 !important;
+            color: #191F28 !important;
+            background: #FFFFFF !important;
             border: none !important;
             white-space: nowrap !important;
         }
-        .stTabs [aria-selected="true"] {
-            background: var(--brand-primary) !important;
-            color: #FFFFFF !important;
+        .stTabs [data-baseweb="tab"] * {
+            color: #191F28 !important;
             font-weight: 800 !important;
-            box-shadow: 0 4px 12px rgba(0, 102, 255, 0.22) !important;
+        }
+        .stTabs [aria-selected="true"] {
+            background: #0052CC !important;
+            color: #FFFFFF !important;
+            font-weight: 900 !important;
+            box-shadow: 0 4px 12px rgba(0, 82, 204, 0.22) !important;
+        }
+        .stTabs [aria-selected="true"] * {
+            color: #FFFFFF !important;
+            font-weight: 900 !important;
         }
         .stTabs [data-baseweb="tab-border"], .stTabs [data-baseweb="tab-highlight"] {
             display: none !important;
@@ -933,77 +984,106 @@ def get_mogam_global_css() -> str:
             font-weight: 800 !important;
         }
 
-        /* 상단 네이티브 GNB 헤더 카드 및 3대 핵심 탭 스타일 */
+        /* 상단 네이티브 GNB 헤더 카드: 흰색 배경에는 진한 텍스트(#191F28), 활성화된 어두운 탭에는 흰색 텍스트(#FFFFFF) */
         .st-key-nice_top_gnb_card {
             background: #FFFFFF !important;
-            border: 1px solid #E5E7EB !important;
+            border: 1.5px solid #E5E7EB !important;
             border-radius: 20px !important;
             padding: 10px 22px !important;
             margin-bottom: 18px !important;
-            box-shadow: 0 4px 14px rgba(25, 31, 40, 0.04) !important;
+            box-shadow: 0 4px 14px rgba(25, 31, 40, 0.05) !important;
         }
         .st-key-gnb_native_logo_btn button {
-            background: transparent !important;
-            color: #0066FF !important;
+            background: #FFFFFF !important;
+            color: #191F28 !important;
             border: none !important;
             box-shadow: none !important;
-            font-size: 18px !important;
+            font-size: 17.5px !important;
             font-weight: 900 !important;
             letter-spacing: -0.03em !important;
-            padding: 6px 4px !important;
+            padding: 8px 10px !important;
+            border-radius: 10px !important;
             text-align: left !important;
             justify-content: flex-start !important;
         }
+        .st-key-gnb_native_logo_btn button * {
+            color: #191F28 !important;
+            font-weight: 900 !important;
+        }
         .st-key-gnb_native_logo_btn button:hover {
-            background: rgba(0, 102, 255, 0.05) !important;
-            color: #0052CC !important;
+            background: #F2F4F7 !important;
+            color: #191F28 !important;
             transform: none !important;
+        }
+        .st-key-gnb_native_logo_btn button:hover * {
+            color: #191F28 !important;
         }
         .st-key-gnb_native_tab_home button,
         .st-key-gnb_native_tab_upload button,
         .st-key-gnb_native_tab_vision button {
-            border-radius: 0 !important;
-            padding: 8px 6px !important;
-            min-height: 40px !important;
-            font-size: 15px !important;
+            border-radius: 12px !important;
+            padding: 8px 12px !important;
+            min-height: 42px !important;
+            font-size: 14.5px !important;
             box-shadow: none !important;
-            transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease !important;
+            transition: all 0.15s ease !important;
         }
+        /* 비활성 상단 탭: 흰색 배경(#FFFFFF) + 진한 차콜 텍스트(#191F28) */
         .st-key-gnb_native_tab_home button[kind="secondary"],
         .st-key-gnb_native_tab_upload button[kind="secondary"],
         .st-key-gnb_native_tab_vision button[kind="secondary"] {
-            background: transparent !important;
+            background: #FFFFFF !important;
             color: #191F28 !important;
-            border: none !important;
-            border-bottom: 3px solid transparent !important;
-            font-weight: 700 !important;
+            border: 1.5px solid #E5E7EB !important;
+            font-weight: 800 !important;
+        }
+        .st-key-gnb_native_tab_home button[kind="secondary"] *,
+        .st-key-gnb_native_tab_upload button[kind="secondary"] *,
+        .st-key-gnb_native_tab_vision button[kind="secondary"] * {
+            color: #191F28 !important;
+            font-weight: 800 !important;
         }
         .st-key-gnb_native_tab_home button[kind="secondary"]:hover,
         .st-key-gnb_native_tab_upload button[kind="secondary"]:hover,
         .st-key-gnb_native_tab_vision button[kind="secondary"]:hover {
-            background: rgba(0, 102, 255, 0.04) !important;
-            color: #0066FF !important;
-            border: none !important;
-            border-bottom: 3px solid #93C5FD !important;
+            background: #EEF4FF !important;
+            color: #191F28 !important;
+            border: 1.5px solid #0052CC !important;
             transform: none !important;
         }
+        .st-key-gnb_native_tab_home button[kind="secondary"]:hover *,
+        .st-key-gnb_native_tab_upload button[kind="secondary"]:hover *,
+        .st-key-gnb_native_tab_vision button[kind="secondary"]:hover * {
+            color: #191F28 !important;
+        }
+        /* 활성 상단 탭: 어두운 진블루 배경(#0052CC) + 밝은 흰색 텍스트(#FFFFFF) */
         .st-key-gnb_native_tab_home button[kind="primary"],
         .st-key-gnb_native_tab_upload button[kind="primary"],
         .st-key-gnb_native_tab_vision button[kind="primary"] {
-            background: transparent !important;
-            color: #0066FF !important;
-            border: none !important;
-            border-bottom: 3px solid #0066FF !important;
+            background: #0052CC !important;
+            color: #FFFFFF !important;
+            border: 1.5px solid #003D99 !important;
+            font-weight: 900 !important;
+            box-shadow: 0 4px 12px rgba(0, 82, 204, 0.22) !important;
+        }
+        .st-key-gnb_native_tab_home button[kind="primary"] *,
+        .st-key-gnb_native_tab_upload button[kind="primary"] *,
+        .st-key-gnb_native_tab_vision button[kind="primary"] * {
+            color: #FFFFFF !important;
             font-weight: 900 !important;
         }
         .st-key-gnb_native_tab_home button[kind="primary"]:hover,
         .st-key-gnb_native_tab_upload button[kind="primary"]:hover,
         .st-key-gnb_native_tab_vision button[kind="primary"]:hover {
-            background: rgba(0, 102, 255, 0.06) !important;
-            color: #0052CC !important;
-            border: none !important;
-            border-bottom: 3px solid #0052CC !important;
+            background: #003D99 !important;
+            color: #FFFFFF !important;
+            border: 1.5px solid #002966 !important;
             transform: none !important;
+        }
+        .st-key-gnb_native_tab_home button[kind="primary"]:hover *,
+        .st-key-gnb_native_tab_upload button[kind="primary"]:hover *,
+        .st-key-gnb_native_tab_vision button[kind="primary"]:hover * {
+            color: #FFFFFF !important;
         }
 
         @media (max-width: 1024px) {
@@ -1091,9 +1171,9 @@ def render_top_portal_header(
     if is_authed:
         u_name = user.get("name", "정회원")
         u_dept = user.get("department", "제일기획")
-        status_pill = f'<div style="text-align:right;"><span style="display:inline-block; background:#ECFDF5; color:#059669; border:1px solid #A7F3D0; padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:800;">● {u_name} ({u_dept}) 로그인됨</span></div>'
+        status_pill = f'<div style="text-align:right;"><span style="display:inline-block; background:#FFFFFF; color:#191F28 !important; border:1.5px solid #10B981; padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:800;">🟢 {u_name} ({u_dept}) 로그인됨</span></div>'
     else:
-        status_pill = '<div style="text-align:right;"><a href="#nice-auth-section" style="display:inline-block; background:#E8F1FF; color:#0066FF !important; border:1px solid #BFDBFE; padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:800; text-decoration:none;">🔒 로그인 필수</a></div>'
+        status_pill = '<div style="text-align:right;"><a href="#nice-auth-section" style="display:inline-block; background:#191F28; color:#FFFFFF !important; border:1.5px solid #191F28; padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:800; text-decoration:none;">🔒 로그인 필수</a></div>'
 
     is_home = curr_page == "HOME"
     is_est = curr_page.startswith(("AX_", "AUDIT_"))
