@@ -527,8 +527,8 @@ def main():
             sub_metrics={"col1": f"기준: {proj_id}", "col2": "모의견적 대기", "col3": "6대 공인단가"},
             baseline_title=b_budget_str,
             baseline_sub=f"기준 장착 완료: {orig_file_name} ({selected_proj.get('client', '제일기획')})",
-            target_title="모의견적서 진단 실행",
-            target_sub="클릭 시 『2026 갤럭시 전시 모의견적서』 적정성 진단 페이지로 즉시 이동",
+            target_title="내 견적 올려서 진단받기",
+            target_sub="클릭 시 견적서(PDF·XLSX·CSV) 업로드 및 AI 적정성 진단 페이지로 즉시 이동",
         )
 
         # 첫 화면 핵심 상태 요약 및 모의견적서 직접 업로드/즉시 실행 바

@@ -192,9 +192,20 @@ def test_6_comprehensive_report_and_pdf_excel_export():
 
 
 def test_7_and_8_page_navigation_data_persistence_and_refresh_restore():
-    """TEST 7 & TEST 8: 8대 메뉴 페이지 이동 시 분석 데이터 유지 & 새로고침 후 기존 분석 이력 복원"""
+    """TEST 7 & TEST 8: 로그인 우선 검증 + 8대 메뉴 페이지 이동 시 분석 데이터 유지 & 새로고침 후 기존 분석 이력 복원"""
     with patch.object(st, "rerun", return_value=None):
         st.session_state.clear()
+        # 미로그인 상태에서는 기능 이동 차단 및 로그인 안내 표시 검증
+        navigate_to_feature("AX_ANALYZE", auto_load_mock=False)
+        assert "login_required_notice" in st.session_state
+
+        # 승인 회원 로그인 세션 부여 후 8대 메뉴 순회 검증
+        st.session_state["authenticated_user"] = {
+            "email": "feelingsoo@naver.com",
+            "name": "총괄 관리자",
+            "status": "approved",
+            "role": "admin",
+        }
         bundle = run_full_ax_pipeline(
             MOCK_XLSX_PATH.read_bytes(),
             MOCK_XLSX_PATH.name,

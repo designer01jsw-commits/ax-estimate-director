@@ -66,6 +66,10 @@ def render_vision_estimator_ui(currency: str = "KRW", default_view: str = "estim
 
 def render_estimator_tab():
     """AI 비전 견적 산출기 탭 UI"""
+    # 메인 페이지에서 '이미지 올려서 예상 견적받기'로 진입했거나 업로드한 이미지가 있으면 자동으로 업로드 모드 활성화
+    if st.session_state.pop("v_img_mode_trigger_upload", False) or st.session_state.pop("v_img_mode_ trigger_upload", False):
+        st.session_state["v_img_mode"] = "📁 내 컴퓨터에서 이미지 직접 업로드"
+
     # 1. 입력 모드 선택
     img_mode = st.radio(
         "이미지 공급 방식 선택",
@@ -138,15 +142,21 @@ def render_estimator_tab():
                 )
         else:
             uploaded_file = st.file_uploader(
-                "전시/키트 이미지 업로드 (PNG, JPG, WEBP)",
+                "📷 전시 부스·3D 투시도·키트 이미지 업로드 (PNG, JPG, WEBP)",
                 type=["png", "jpg", "jpeg", "webp"],
                 key="v_file_uploader"
             )
             if uploaded_file:
                 active_image_bytes = uploaded_file.getvalue()
+                st.session_state["home_uploaded_vision_bytes"] = active_image_bytes
+                st.session_state["home_uploaded_vision_name"] = uploaded_file.name
                 st.image(active_image_bytes, caption=f"업로드된 이미지: {uploaded_file.name}", use_container_width=True)
+            elif st.session_state.get("home_uploaded_vision_bytes"):
+                active_image_bytes = st.session_state["home_uploaded_vision_bytes"]
+                u_name = st.session_state.get("home_uploaded_vision_name", "메인 홈 업로드 이미지")
+                st.image(active_image_bytes, caption=f"메인 페이지에서 업로드된 이미지: {u_name}", use_container_width=True)
             else:
-                st.info("💡 위에서 전시 부스 사진이나 키트 3D 렌더링 이미지를 올려주세요.")
+                st.info("💡 위에서 전시 부스 사진이나 키트 3D 렌더링 이미지를 올려주시면 즉시 AI 예상 견적서가 산출됩니다.")
 
     with col_params:
         st.markdown("##### 2. 사양 및 공공 감리 파라미터 설정")
@@ -210,8 +220,16 @@ def render_estimator_tab():
 
         btn_run = st.button("🔍 AI 비전 분석 및 예상 견적서 산출", type="primary", use_container_width=True, key="v_btn_run")
 
-    # 3. 비전 분석 및 견적 산출 실행 (최초 진입 또는 라이브러리 키트 적용 시에도 즉시 자동 산출하여 결과를 바로 표시)
-    auto_trigger = bool(st.session_state.pop("auto_run_vision_once", False)) or ("last_vision_estimate" not in st.session_state and active_image_bytes is not None)
+    # 3. 비전 분석 및 견적 산출 실행 (이미지 업로드 시, 최초 진입 시, 또는 버튼 클릭 시 즉시 자동 산출하여 결과를 바로 표시)
+    curr_img_hash = hash(active_image_bytes) if active_image_bytes else None
+    is_new_uploaded_img = bool(curr_img_hash and st.session_state.get("_last_rendered_vision_hash") != curr_img_hash)
+    if curr_img_hash:
+        st.session_state["_last_rendered_vision_hash"] = curr_img_hash
+    auto_trigger = (
+        bool(st.session_state.pop("auto_run_vision_once", False))
+        or is_new_uploaded_img
+        or ("last_vision_estimate" not in st.session_state and active_image_bytes is not None)
+    )
     if btn_run or auto_trigger or "last_vision_estimate" in st.session_state:
         if (btn_run or auto_trigger) and active_image_bytes:
             with st.spinner("🤖 이미지를 정밀 분석하여 백데이터 및 6대 공공 기준 기반 예상 견적서를 산출 중입니다..."):

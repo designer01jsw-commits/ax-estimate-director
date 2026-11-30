@@ -36,10 +36,21 @@ def test_navigate_to_feature_and_sync_pending_for_all_12_pages():
     with patch.object(st, "rerun", return_value=None):
         st.session_state.clear()
 
+        # 1. Unauthenticated click must block navigation and set login_required_notice
+        navigate_to_feature("AX_UPLOAD", auto_load_mock=False)
+        assert "login_required_notice" in st.session_state
+        assert st.session_state.get("active_feature_page") != "AX_UPLOAD"
+
+        # 2. Authenticated user can navigate to all feature pages cleanly
+        st.session_state["authenticated_user"] = {
+            "email": "feelingsoo@naver.com",
+            "name": "총괄 관리자",
+            "status": "approved",
+            "role": "admin",
+        }
         for page_code in FEATURE_PAGES.keys():
             navigate_to_feature(page_code, auto_load_mock=True)
             assert st.session_state["active_feature_page"] == page_code
-            # Simulate the start of the next Streamlit rerun before widgets are created
             sync_pending_navigation_state()
             if page_code.startswith("AUDIT_"):
                 assert st.session_state["use_sample_change"] is True

@@ -80,22 +80,17 @@ def sync_pending_navigation_state() -> None:
 
 
 def navigate_to_feature(page_code: str, auto_load_mock: bool = True) -> None:
-    """메인 페이지의 기능 제목/카드/아이콘 클릭 시 위젯 키 충돌(StreamlitAPIException) 없이 해당 세부 기능 페이지로 즉시 이동합니다."""
+    """로그인된 승인 회원이 메인 페이지의 기능 제목/카드/아이콘 클릭 시 해당 세부 기능 페이지로 즉시 이동합니다. 미인증 상태에서는 로그인을 먼저 요구합니다."""
     if page_code not in FEATURE_PAGES:
         page_code = "AUDIT_CROSS"
 
-    # 비로그인 상태에서 메인 포털의 기능 탭/카드를 클릭한 경우 게스트 기능 체험 세션을 자동 부여하여 즉시 세부 페이지로 이동
     auth_u = st.session_state.get("authenticated_user")
     if not (isinstance(auth_u, dict) and auth_u.get("status") == "approved"):
-        if page_code != "HOME":
-            st.session_state["authenticated_user"] = {
-                "email": "guest.auditor@cheil.com",
-                "name": "제일기획 감리위원 (모의진단 세션)",
-                "department": "제일기획 BX익스피리언스·구매감리",
-                "position": "선임프로",
-                "role": "member",
-                "status": "approved",
-            }
+        st.session_state["login_required_notice"] = (
+            f"🔒 [{FEATURE_PAGES[page_code]['title']}] 기능을 이용하시려면 먼저 상단 로그인 창에서 승인된 회원 계정으로 로그인해 주세요."
+        )
+        st.rerun()
+        return
 
     st.session_state["active_feature_page"] = page_code
     if page_code != "HOME" and auto_load_mock:
@@ -904,10 +899,18 @@ def inject_portal_click_bridge() -> None:
                 const btnText = (target.getAttribute('data-nav-btn') || '').trim();
                 if (!btnText) return;
 
+                const authSec = pDoc.getElementById('nice-auth-section');
+                if (authSec) {
+                    e.preventDefault();
+                    authSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    const emailInput = pDoc.querySelector('input[aria-label*="이메일 아이디"]');
+                    if (emailInput) emailInput.focus();
+                    return;
+                }
+
                 const buttons = Array.from(pDoc.querySelectorAll('button'));
                 let matchedBtn = buttons.find(b => ((b.innerText || b.textContent || '').trim()).includes(btnText));
                 if (!matchedBtn) {
-                    // fallback: match by partial keyword
                     const kw = btnText.slice(0, 5);
                     matchedBtn = buttons.find(b => ((b.innerText || b.textContent || '').trim()).includes(kw));
                 }
@@ -995,45 +998,46 @@ def render_top_portal_header(
     """
     st.markdown(clean_html(html), unsafe_allow_html=True)
 
-    # STEP 06: 8대 메인 메뉴 버튼 바 (모든 페이지에서 독립 작동 및 현재 분석 데이터 100% 공유)
-    m_cols = st.columns(8)
-    menu_8_defs = [
-        ("HOME", "🏠 1.견적감독 홈", "gnb_btn_home"),
-        ("AX_UPLOAD", "📤 2.견적서 업로드", "gnb_btn_ax_upload"),
-        ("AX_ANALYZE", "🧩 3.견적서 분석", "gnb_btn_ax_analyze"),
-        ("AX_COMPARE", "⚖️ 4.단가 비교", "gnb_btn_ax_compare"),
-        ("AX_REVIEW", "🚦 5.적정성 검토", "gnb_btn_ax_review"),
-        ("AX_REPORT", "📑 6.최종 보고서", "gnb_btn_ax_report"),
-        ("AX_BENCHMARK_DB", "🏛️ 7.기준 데이터", "gnb_btn_ax_db"),
-        ("AX_HISTORY", "🗂️ 8.분석 이력", "gnb_btn_ax_history"),
-    ]
-    for idx, (p_code, p_lbl, p_key) in enumerate(menu_8_defs):
-        with m_cols[idx]:
-            if st.button(
-                p_lbl,
-                use_container_width=True,
-                type="primary" if curr_page == p_code else "secondary",
-                key=p_key,
-            ):
-                navigate_to_feature(p_code, auto_load_mock=(p_code != "HOME"))
+    # STEP 06: 8대 메인 메뉴 버튼 바 (로그인 완료 시에만 노출 및 이동 허용)
+    if is_authed:
+        m_cols = st.columns(8)
+        menu_8_defs = [
+            ("HOME", "🏠 1.견적감독 홈", "gnb_btn_home"),
+            ("AX_UPLOAD", "📤 2.견적서 업로드", "gnb_btn_ax_upload"),
+            ("AX_ANALYZE", "🧩 3.견적서 분석", "gnb_btn_ax_analyze"),
+            ("AX_COMPARE", "⚖️ 4.단가 비교", "gnb_btn_ax_compare"),
+            ("AX_REVIEW", "🚦 5.적정성 검토", "gnb_btn_ax_review"),
+            ("AX_REPORT", "📑 6.최종 보고서", "gnb_btn_ax_report"),
+            ("AX_BENCHMARK_DB", "🏛️ 7.기준 데이터", "gnb_btn_ax_db"),
+            ("AX_HISTORY", "🗂️ 8.분석 이력", "gnb_btn_ax_history"),
+        ]
+        for idx, (p_code, p_lbl, p_key) in enumerate(menu_8_defs):
+            with m_cols[idx]:
+                if st.button(
+                    p_lbl,
+                    use_container_width=True,
+                    type="primary" if curr_page == p_code else "secondary",
+                    key=p_key,
+                ):
+                    navigate_to_feature(p_code, auto_load_mock=(p_code != "HOME"))
 
-    # 기존 특화 기능 빠른 접근 서브 바 (1:1 기준대조 감리 · 비전 AI · AI 시간/비용 비교 · 실적 학습 · 6대 공인기준)
-    s1, s2, s3, s4, s5 = st.columns(5)
-    with s1:
-        if st.button("🎯 1:1 기준대조 공종진단", use_container_width=True, type="primary" if curr_page == "AUDIT_CROSS" else "secondary", key="gnb_btn_cross"):
-            navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
-    with s2:
-        if st.button("🏛️ 감독관 종합진단실 열기", use_container_width=True, type="primary" if curr_page == "AUDIT_DIAGNOSTICS" else "secondary", key="gnb_btn_diag"):
-            navigate_to_feature("AUDIT_DIAGNOSTICS", auto_load_mock=True)
-    with s3:
-        if st.button("📷 비전 AI 예상견적", use_container_width=True, type="primary" if curr_page == "VISION_ESTIMATOR" else "secondary", key="gnb_btn_vision"):
-            navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
-    with s4:
-        if st.button("⏱️ AI 시간·비용 비교", use_container_width=True, type="primary" if curr_page == "AI_COST_ANALYZER" else "secondary", key="gnb_btn_aicost"):
-            navigate_to_feature("AI_COST_ANALYZER", auto_load_mock=False)
-    with s5:
-        if st.button("🏛️ 6대 공인단가 기준", use_container_width=True, type="primary" if curr_page == "PUBLIC_BENCHMARKS" else "secondary", key="gnb_btn_bench"):
-            navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
+        # 기존 특화 기능 빠른 접근 서브 바 (1:1 기준대조 감리 · 비전 AI · AI 시간/비용 비교 · 실적 학습 · 6대 공인기준)
+        s1, s2, s3, s4, s5 = st.columns(5)
+        with s1:
+            if st.button("🎯 1:1 기준대조 공종진단", use_container_width=True, type="primary" if curr_page == "AUDIT_CROSS" else "secondary", key="gnb_btn_cross"):
+                navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
+        with s2:
+            if st.button("🏛️ 감독관 종합진단실 열기", use_container_width=True, type="primary" if curr_page == "AUDIT_DIAGNOSTICS" else "secondary", key="gnb_btn_diag"):
+                navigate_to_feature("AUDIT_DIAGNOSTICS", auto_load_mock=True)
+        with s3:
+            if st.button("📷 비전 AI 예상견적", use_container_width=True, type="primary" if curr_page == "VISION_ESTIMATOR" else "secondary", key="gnb_btn_vision"):
+                navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
+        with s4:
+            if st.button("⏱️ AI 시간·비용 비교", use_container_width=True, type="primary" if curr_page == "AI_COST_ANALYZER" else "secondary", key="gnb_btn_aicost"):
+                navigate_to_feature("AI_COST_ANALYZER", auto_load_mock=False)
+        with s5:
+            if st.button("🏛️ 6대 공인단가 기준", use_container_width=True, type="primary" if curr_page == "PUBLIC_BENCHMARKS" else "secondary", key="gnb_btn_bench"):
+                navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
 
 
 def render_hero_status_section(
@@ -1042,7 +1046,7 @@ def render_hero_status_section(
     sub_metrics: Optional[Dict[str, str]] = None,
     baseline_title: str = "25.6억 · 44종 키트",
     baseline_sub: str = "광고주 컨펌 기준 가이드 및 6대 공인단가 연동",
-    target_title: str = "신규 견적서 등록하기",
+    target_title: str = "내 견적 올려서 진단받기",
     target_sub: str = "클릭 시 모의견적서 자동 진단 또는 신규 엑셀(.xlsx) 업로드",
     key_prefix: str = "hero",
 ) -> None:
@@ -1108,23 +1112,23 @@ def render_hero_status_section(
                 </div>
             </div>
 
-            <div class="nice-hero-card-white" data-nav-btn="44종키트DB">
+            <div class="nice-hero-card-white" data-nav-btn="이미지 올려서 예상 견적받기">
                 <div>
-                    <div style="font-size: 15px; font-weight: 700; color: #191F28; margin-bottom: 8px;">
-                        내 기준 예산 그룹은?
+                    <div style="font-size: 13.5px; font-weight: 700; color: #6B21FF; margin-bottom: 6px;">
+                        비전 AI 공간·키트 자동 산출 ({baseline_title})
                     </div>
-                    <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px;">
-                        <span style="font-family: 'Inter', 'Pretendard', sans-serif; font-size: 28px; font-weight: 900; color: #191F28; line-height: 1.15;">{baseline_title}</span>
-                        <span style="color: #0066FF; font-size: 20px; font-weight: 800;">&gt;</span>
+                    <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px;">
+                        <span style="font-family: 'Inter', 'Pretendard', sans-serif; font-size: 22px; font-weight: 800; color: #191F28; line-height: 1.25;">이미지 올려서 예상 견적받기 &gt;</span>
                     </div>
-                </div>
-                <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
-                    <div style="width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Inter', sans-serif; font-size: 26px; font-weight: 900; box-shadow: 0 6px 16px rgba(29, 78, 216, 0.25);">
-                        ₩
+                    <div style="font-size: 13.5px; color: #667085; line-height: 1.45;">
+                        3D 투시도·현장 사진 한 장으로 공인 단가 기반 예상 견적서(.xlsx) 즉시 산출
                     </div>
                 </div>
-                <div style="border-top: 1px solid #F2F4F7; padding-top: 12px; text-align: center; font-size: 13px; color: #0066FF; font-weight: 700;">
-                    {baseline_sub} →
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 14px;">
+                    <span style="font-size: 12px; color: #6B21FF; font-weight: 800;">바로 실행 →</span>
+                    <div style="width: 64px; height: 64px; border-radius: 20px; background: #F3E8FF; border: 1px solid #E9D5FF; color: #6B21FF; display: flex; align-items: center; justify-content: center; font-size: 32px;">
+                        📷
+                    </div>
                 </div>
             </div>
         </div>
@@ -1132,18 +1136,19 @@ def render_hero_status_section(
     """
     st.markdown(clean_html(html), unsafe_allow_html=True)
 
-    # 상단 3열 히어로 카드 바로 아래에 각 카드를 즉시 여는 직결 버튼 배치
-    if True:
+    # 로그인 시 상단 3열 히어로 카드 바로 아래에 각 카드를 즉시 여는 직결 버튼 배치
+    if is_authenticated:
         hc1, hc2, hc3 = st.columns([1, 1.28, 1])
         with hc1:
-            if st.button("🧪 모의견적서 진단 실행 (7대 공종 분해 진단) →", type="primary", use_container_width=True, key=f"{key_prefix}_btn_left"):
-                navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
+            if st.button("📤 내 견적 올려서 진단받기 →", type="primary", use_container_width=True, key=f"{key_prefix}_btn_left"):
+                navigate_to_feature("AX_UPLOAD", auto_load_mock=False)
         with hc2:
             if st.button(f"🦉 내 견적 적정성 점수({score_val}점) 종합진단실 바로가기 →", type="primary", use_container_width=True, key=f"{key_prefix}_btn_center"):
                 navigate_to_feature("AUDIT_DIAGNOSTICS", auto_load_mock=True)
         with hc3:
-            if st.button("📚 25.6억 · 44종 실물 제작 키트 DB 열람하기 →", use_container_width=True, key=f"{key_prefix}_btn_right"):
-                navigate_to_feature("VISION_LIBRARY", auto_load_mock=False)
+            if st.button("📷 이미지 올려서 예상 견적받기 →", type="primary", use_container_width=True, key=f"{key_prefix}_btn_right"):
+                st.session_state["v_img_mode_trigger_upload"] = True
+                navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
 
     bento_html = """
     <div class="nice-status-bento">
@@ -1203,7 +1208,7 @@ def render_hero_status_section(
     """
     st.markdown(clean_html(bento_html), unsafe_allow_html=True)
 
-    if True:
+    if is_authenticated:
         bc1, bc2, bc3, bc4 = st.columns(4)
         with bc1:
             if st.button("🛡️ 과다청구 차단 진단실", use_container_width=True, key=f"{key_prefix}_bento_btn_1"):
@@ -1273,7 +1278,7 @@ def render_middle_portal_sections(is_authenticated: bool = False) -> None:
     """
     st.markdown(clean_html(html_icons), unsafe_allow_html=True)
 
-    if True:
+    if is_authenticated:
         ic1, ic2, ic3, ic4, ic5, ic6, ic7, ic8 = st.columns(8)
         with ic1:
             if st.button("🧩 7대공종분해", use_container_width=True, key="ic_btn_1"):
@@ -1408,7 +1413,7 @@ def render_middle_portal_sections(is_authenticated: bool = False) -> None:
     """
     st.markdown(clean_html(html_promo_and_insights), unsafe_allow_html=True)
 
-    if True:
+    if is_authenticated:
         r1c1, r1c2, r1c3 = st.columns(3)
         with r1c1:
             if st.button("📋 7대 공종 자동 비교리포트 열기 →", use_container_width=True, key="ins_btn_1"):
@@ -1482,22 +1487,23 @@ def render_bottom_benchmark_and_notice(admin_email: str = "feelingsoo@naver.com"
     """
     st.markdown(clean_html(html), unsafe_allow_html=True)
 
-    pb1, pb2, pb3, pb4, pb5 = st.columns(5)
-    with pb1:
-        if st.button("🏛️ KIDP 디자인 대가기준", use_container_width=True, key=f"{key_prefix}_pb_btn_1"):
-            navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
-    with pb2:
-        if st.button("💻 KOSA SW기술자 임금", use_container_width=True, key=f"{key_prefix}_pb_btn_2"):
-            navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
-    with pb3:
-        if st.button("🏭 KBIZ 시중노임단가", use_container_width=True, key=f"{key_prefix}_pb_btn_3"):
-            navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
-    with pb4:
-        if st.button("⚙️ KENCA 엔지니어링 단가", use_container_width=True, key=f"{key_prefix}_pb_btn_4"):
-            navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
-    with pb5:
-        if st.button("⚖️ 조달청·근로기준법 기준", use_container_width=True, key=f"{key_prefix}_pb_btn_5"):
-            navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
+    if is_authenticated:
+        pb1, pb2, pb3, pb4, pb5 = st.columns(5)
+        with pb1:
+            if st.button("🏛️ KIDP 디자인 대가기준", use_container_width=True, key=f"{key_prefix}_pb_btn_1"):
+                navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
+        with pb2:
+            if st.button("💻 KOSA SW기술자 임금", use_container_width=True, key=f"{key_prefix}_pb_btn_2"):
+                navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
+        with pb3:
+            if st.button("🏭 KBIZ 시중노임단가", use_container_width=True, key=f"{key_prefix}_pb_btn_3"):
+                navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
+        with pb4:
+            if st.button("⚙️ KENCA 엔지니어링 단가", use_container_width=True, key=f"{key_prefix}_pb_btn_4"):
+                navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
+        with pb5:
+            if st.button("⚖️ 조달청·근로기준법 기준", use_container_width=True, key=f"{key_prefix}_pb_btn_5"):
+                navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
 
     inject_portal_click_bridge()
 

@@ -319,31 +319,47 @@ def enforce_authentication_gate() -> bool:
         unsafe_allow_html=True,
     )
 
-    # [1. 상단] 브랜드 로고, 8대 주요 메뉴, 계정 및 보조 메뉴
+    # [1. 상단] 브랜드 로고, 8대 주요 메뉴, 계정 및 보조 메뉴 (미로그인 상태)
     render_top_portal_header(admin_email=ADMIN_EMAIL, user=None, active_section="audit")
 
-    # [1-2. 핵심 UX: 메인 접속 즉시 견적서 업로드 영역 + 최근 분석 이력]
-    from auditor.ax_agent_ui import render_main_home_upload_hero
-    render_main_home_upload_hero(key_prefix="landing_hero")
+    # 미로그인 상태에서 기능 접근 시도 시 안내 메시지 표시
+    login_notice = st.session_state.pop("login_required_notice", None)
+    if login_notice:
+        st.warning(login_notice)
 
-    # [2. 본문 상단] 현재 서비스에서 가장 중요한 정보(3열 진단 카드 & 2단 상태 요약)
-    render_hero_status_section(is_authenticated=False)
-
-    # [2-2. 본문 상단 직결] 주요 실행 버튼 & 회원 로그인 / 가입신청 / 아이디·비밀번호 찾기 카드
+    # [1-1. 최우선 배치: 보안 로그인 / 신규 가입신청 / 아이디·비밀번호 찾기 센터]
     st.markdown(
         _clean_html(
             f"""
-            <section id="nice-auth-section" style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 20px; padding: 26px 30px 10px 30px; margin-bottom: 36px; box-shadow: 0 4px 16px rgba(25, 31, 40, 0.04);">
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+            <section id="nice-auth-section" style="background: linear-gradient(135deg, #FFFFFF 0%, #F0F6FF 100%); border: 2px solid #0066FF; border-radius: 22px; padding: 26px 30px 18px 30px; margin-bottom: 18px; box-shadow: 0 10px 28px rgba(0, 102, 255, 0.08);">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 10px;">
                     <div>
-                        <span style="font-size: 13px; font-weight: 800; color: #0066FF;">보안 접속 · 회원가입 승인 · 계정 복구 센터</span>
-                        <h2 style="margin: 4px 0 0 0 !important; font-size: 24px !important; font-weight: 800 !important; color: #191F28 !important;">
-                            승인 회원 로그인 · 신규 가입신청 · 아이디/비밀번호 찾기
+                        <span style="display: inline-block; background: #0066FF; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px; margin-bottom: 6px;">
+                            🔒 STEP 01 · 회원 전용 보안 포털 (로그인 필수)
+                        </span>
+                        <h2 style="margin: 2px 0 0 0 !important; font-size: 25px !important; font-weight: 900 !important; color: #191F28 !important; letter-spacing: -0.02em;">
+                            먼저 로그인하신 후 [내 견적 올려서 진단받기] · [이미지 올려서 예상 견적받기]를 이용해 주세요
                         </h2>
                     </div>
                     <span style="background: #E8F1FF; color: #0066FF; font-size: 12.5px; font-weight: 800; padding: 6px 14px; border-radius: 999px;">
                         📩 승인·보안 메일 수신처: {ADMIN_EMAIL}
                     </span>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px;">
+                    <div style="background: #FFFFFF; border: 1.5px solid #BFDBFE; border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; gap: 12px;">
+                        <span style="font-size: 26px;">📤</span>
+                        <div>
+                            <div style="font-size: 15px; font-weight: 800; color: #191F28;">메인 기능 1 · 내 견적 올려서 진단받기</div>
+                            <div style="font-size: 12.5px; color: #667085;">로그인 즉시 PDF·XLSX·CSV 업로드 및 AI 적정성 진단 활성화</div>
+                        </div>
+                    </div>
+                    <div style="background: #FFFFFF; border: 1.5px solid #DDD6FE; border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; gap: 12px;">
+                        <span style="font-size: 26px;">📷</span>
+                        <div>
+                            <div style="font-size: 15px; font-weight: 800; color: #191F28;">메인 기능 2 · 이미지 올려서 예상 견적받기</div>
+                            <div style="font-size: 12.5px; color: #667085;">로그인 즉시 3D 투시도·현장 사진 업로드 및 비전 AI 견적 산출 활성화</div>
+                        </div>
+                    </div>
                 </div>
             </section>
             """
@@ -703,7 +719,8 @@ def enforce_authentication_gate() -> bool:
 
     st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
 
-    # [3. 본문 중단] 자주 사용하는 8열 아이콘 메뉴 + 3x2 핵심 감리 인사이트 카드
+    # [2. 서비스 미리보기 (로그인 후 활성화)] 3열 진단 카드 + 8열 아이콘 메뉴 + 3x2 핵심 감리 인사이트 카드
+    render_hero_status_section(is_authenticated=False)
     render_middle_portal_sections(is_authenticated=False)
 
     # [4. 본문 하단] 5열 공인 벤치마크 + 알려드려요 공지 바 + 화이트 푸터
