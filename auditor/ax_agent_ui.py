@@ -187,7 +187,7 @@ def render_main_home_upload_hero(key_prefix: str = "home_hero") -> None:
             f"""
             <div style="max-width: 1120px; margin: 8px auto 24px auto; text-align: center;">
                 <div style="display: inline-flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1.5px solid #E5E7EB; padding: 8px 20px; border-radius: 999px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(25, 31, 40, 0.04);">
-                    <span style="background: #065F46; color: #FFFFFF !important; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px;">🔐 1. 로그인 완료</span>
+                    <span style="background: #065F46; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px;">🔐 1. 로그인 완료</span>
                     <span style="font-size: 13.5px; font-weight: 700; color: #191F28;">{u_name} ({u_dept})</span>
                     <span style="font-size: 13px; font-weight: 700; color: #191F28;">{u_email}</span>
                 </div>
@@ -215,26 +215,26 @@ def render_main_home_upload_hero(key_prefix: str = "home_hero") -> None:
                 <div class="ax-main-equal-card ax-main-card-blue" data-nav-btn="견적올리기 — 내 견적 올려서 진단받기 시작">
                     <div>
                         <div style="display: flex; justify-content: space-between; align-items: center; height: 54px; margin-bottom: 18px;">
-                            <span class="ax-card-badge" style="display: inline-flex; align-items: center; height: 34px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF !important; border: 1px solid rgba(255, 255, 255, 0.38); font-size: 13px; font-weight: 800; padding: 0 16px; border-radius: 999px;">
+                            <span class="ax-card-badge" style="display: inline-flex; align-items: center; height: 34px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.38); font-size: 13px; font-weight: 800; padding: 0 16px; border-radius: 999px;">
                                 MAIN TAB 01 · 견적올리기
                             </span>
                             <div style="width: 54px; height: 54px; border-radius: 16px; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35); display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0;">
                                 📤
                             </div>
                         </div>
-                        <div class="ax-card-title" style="height: 36px; display: flex; align-items: center; margin: 0 0 12px 0; font-size: 27px; font-weight: 900; color: #FFFFFF !important; letter-spacing: -0.025em; line-height: 1.2;">
-                            <span style="color: #FFFFFF !important;">내 견적 올려서 진단받기 &gt;</span>
+                        <div class="ax-card-title" style="height: 36px; display: flex; align-items: center; margin: 0 0 12px 0; font-size: 27px; font-weight: 900; color: #FFFFFF; letter-spacing: -0.025em; line-height: 1.2;">
+                            <span style="color: #FFFFFF;">내 견적 올려서 진단받기 &gt;</span>
                         </div>
-                        <div class="ax-card-desc" style="height: 76px; margin: 0; font-size: 15px; color: #FFFFFF !important; opacity: 0.95; line-height: 1.62; overflow: hidden;">
+                        <div class="ax-card-desc" style="height: 76px; margin: 0; font-size: 15px; color: #FFFFFF; opacity: 0.95; line-height: 1.62; overflow: hidden;">
                             검토할 견적서(PDF · XLSX · XLS · CSV)를 올리면 AI가 세부 항목을 분해하고, 공공기관 단가와 비교하여 적정성 검토 보고서까지 자동으로 작성합니다.
                         </div>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; height: 50px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.24); box-sizing: border-box;">
                         <div style="display: flex; gap: 8px; align-items: center;">
-                            <span class="ax-card-chip" style="display: inline-flex; align-items: center; height: 30px; background: rgba(255,255,255,0.22); color: #FFFFFF !important; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">PDF · XLSX · CSV</span>
-                            <span class="ax-card-chip" style="display: inline-flex; align-items: center; height: 30px; background: rgba(255,255,255,0.22); color: #FFFFFF !important; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">공공단가 비교</span>
+                            <span class="ax-card-chip" style="display: inline-flex; align-items: center; height: 30px; background: rgba(255,255,255,0.22); color: #FFFFFF; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">PDF · XLSX · CSV</span>
+                            <span class="ax-card-chip" style="display: inline-flex; align-items: center; height: 30px; background: rgba(255,255,255,0.22); color: #FFFFFF; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">공공단가 비교</span>
                         </div>
-                        <span class="ax-blue-cta-pill" style="display: inline-flex; align-items: center; height: 34px; background: #FFFFFF; color: #191F28 !important; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
+                        <span class="ax-blue-cta-pill" style="display: inline-flex; align-items: center; height: 34px; background: #FFFFFF; color: #191F28; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
                     </div>
                 </div>
                 """
@@ -254,26 +254,26 @@ def render_main_home_upload_hero(key_prefix: str = "home_hero") -> None:
                 <div class="ax-main-equal-card ax-main-card-lavender" data-nav-btn="이미지로 견적받기 — 이미지 올려서 예상 견적받기 시작">
                     <div>
                         <div style="display: flex; justify-content: space-between; align-items: center; height: 54px; margin-bottom: 18px;">
-                            <span style="display: inline-flex; align-items: center; height: 34px; background: #4C1D95; color: #FFFFFF !important; font-size: 13px; font-weight: 800; padding: 0 16px; border-radius: 999px;">
+                            <span class="ax-lav-badge-dark" style="display: inline-flex; align-items: center; height: 34px; background: #4C1D95; color: #FFFFFF; font-size: 13px; font-weight: 800; padding: 0 16px; border-radius: 999px;">
                                 MAIN TAB 02 · 이미지로 견적받기
                             </span>
                             <div style="width: 54px; height: 54px; border-radius: 16px; background: #FFFFFF; border: 1.5px solid #DDD6FE; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 4px 12px rgba(107, 33, 255, 0.12); flex-shrink: 0;">
                                 📷
                             </div>
                         </div>
-                        <div style="height: 36px; display: flex; align-items: center; margin: 0 0 12px 0; font-size: 27px; font-weight: 900; color: #191F28 !important; letter-spacing: -0.025em; line-height: 1.2;">
-                            <span style="color: #191F28 !important;">이미지 올려서 예상 견적받기 &gt;</span>
+                        <div class="ax-lav-title" style="height: 36px; display: flex; align-items: center; margin: 0 0 12px 0; font-size: 27px; font-weight: 900; color: #191F28; letter-spacing: -0.025em; line-height: 1.2;">
+                            <span style="color: #191F28;">이미지 올려서 예상 견적받기 &gt;</span>
                         </div>
-                        <div style="height: 76px; margin: 0; font-size: 15px; color: #191F28 !important; font-weight: 600; line-height: 1.62; overflow: hidden;">
+                        <div class="ax-lav-desc" style="height: 76px; margin: 0; font-size: 15px; color: #191F28; font-weight: 600; line-height: 1.62; overflow: hidden;">
                             전시 부스 3D 투시도 · 현장 사진 · 키트 이미지를 올리면 비전 AI가 공간·자재 사양을 인식하여 44종 실물 정산 DB 및 공인 단가 기반 예상 견적서(.xlsx)를 산출합니다.
                         </div>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; height: 50px; padding-top: 14px; border-top: 1px solid #DDD6FE; box-sizing: border-box;">
                         <div style="display: flex; gap: 8px; align-items: center;">
-                            <span style="display: inline-flex; align-items: center; height: 30px; background: #FFFFFF; color: #191F28 !important; border: 1.5px solid #C4B5FD; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">PNG · JPG · WEBP</span>
-                            <span style="display: inline-flex; align-items: center; height: 30px; background: #FFFFFF; color: #191F28 !important; border: 1.5px solid #C4B5FD; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">44종 실물 키트 DB</span>
+                            <span class="ax-lav-chip-white" style="display: inline-flex; align-items: center; height: 30px; background: #FFFFFF; color: #191F28; border: 1.5px solid #C4B5FD; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">PNG · JPG · WEBP</span>
+                            <span class="ax-lav-chip-white" style="display: inline-flex; align-items: center; height: 30px; background: #FFFFFF; color: #191F28; border: 1.5px solid #C4B5FD; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">44종 실물 키트 DB</span>
                         </div>
-                        <span style="display: inline-flex; align-items: center; height: 34px; background: #4C1D95; color: #FFFFFF !important; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
+                        <span class="ax-lav-badge-dark" style="display: inline-flex; align-items: center; height: 34px; background: #4C1D95; color: #FFFFFF; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
                     </div>
                 </div>
                 """

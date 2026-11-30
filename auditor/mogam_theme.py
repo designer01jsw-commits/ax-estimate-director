@@ -936,11 +936,44 @@ def get_mogam_global_css() -> str:
         .ax-main-card-blue .ax-card-chip {
             color: #FFFFFF !important;
         }
+        /* 파랑 카드 우하단 흰색 알약 버튼: 흰색 배경(#FFFFFF) + 진한 차콜 글자(#191F28) */
+        .ax-main-card-blue .ax-blue-cta-pill,
+        .ax-main-card-blue .ax-blue-cta-pill *,
+        .ax-blue-cta-pill,
+        .ax-blue-cta-pill * {
+            background-color: #FFFFFF !important;
+            color: #191F28 !important;
+            font-weight: 900 !important;
+        }
         .ax-main-card-lavender {
             background: #EFEAFF !important;
             border: 2.5px solid #C4B5FD !important;
             color: #191F28 !important;
             box-shadow: 0 18px 38px rgba(107, 33, 255, 0.14) !important;
+        }
+        .ax-main-card-lavender .ax-lav-title,
+        .ax-main-card-lavender .ax-lav-title *,
+        .ax-main-card-lavender .ax-lav-desc {
+            color: #191F28 !important;
+        }
+        /* 연보라 카드 내 어두운 보라색 알약(MAIN TAB 02 뱃지 및 우하단 다음 페이지 이동 버튼): 어두운 보라 배경(#4C1D95) + 밝은 흰색 글자(#FFFFFF) */
+        .ax-main-card-lavender .ax-lav-badge-dark,
+        .ax-main-card-lavender .ax-lav-badge-dark *,
+        .ax-main-card-lavender .ax-lav-cta-dark,
+        .ax-main-card-lavender .ax-lav-cta-dark *,
+        .ax-lav-badge-dark,
+        .ax-lav-cta-dark {
+            background-color: #4C1D95 !important;
+            color: #FFFFFF !important;
+            font-weight: 800 !important;
+        }
+        /* 연보라 카드 내 좌하단 흰색 알약(PNG·JPG·WEBP, 44종 실물 키트 DB): 흰색 배경(#FFFFFF) + 진한 차콜 글자(#191F28) */
+        .ax-main-card-lavender .ax-lav-chip-white,
+        .ax-main-card-lavender .ax-lav-chip-white *,
+        .ax-lav-chip-white {
+            background-color: #FFFFFF !important;
+            color: #191F28 !important;
+            font-weight: 800 !important;
         }
         /* 하부 각 탭 버튼 높이 52px 완벽 통일 및 파랑 탭 안 글자 흰색 강제 */
         button[kind="primary"], .stButton > button[kind="primary"],
@@ -1171,9 +1204,9 @@ def render_top_portal_header(
     if is_authed:
         u_name = user.get("name", "정회원")
         u_dept = user.get("department", "제일기획")
-        status_pill = f'<div style="text-align:right;"><span style="display:inline-block; background:#FFFFFF; color:#191F28 !important; border:1.5px solid #10B981; padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:800;">🟢 {u_name} ({u_dept}) 로그인됨</span></div>'
+        status_pill = f'<div style="text-align:right;"><span style="display:inline-block; background:#FFFFFF; color:#191F28; border:1.5px solid #10B981; padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:800;">🟢 {u_name} ({u_dept}) 로그인됨</span></div>'
     else:
-        status_pill = '<div style="text-align:right;"><a href="#nice-auth-section" style="display:inline-block; background:#191F28; color:#FFFFFF !important; border:1.5px solid #191F28; padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:800; text-decoration:none;">🔒 로그인 필수</a></div>'
+        status_pill = '<div style="text-align:right;"><a href="#nice-auth-section" style="display:inline-block; background:#191F28; color:#FFFFFF; border:1.5px solid #191F28; padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:800; text-decoration:none;">🔒 로그인 필수</a></div>'
 
     is_home = curr_page == "HOME"
     is_est = curr_page.startswith(("AX_", "AUDIT_"))
@@ -1295,7 +1328,7 @@ def render_hero_status_section(
     html = f"""
     <section id="sec-hero-cards">
         <div class="nice-hero-grid">
-            <div class="nice-hero-card-white" style="background: linear-gradient(145deg, #0066FF 0%, #0052CC 100%) !important; border: 2px solid #0047B3 !important; color: #FFFFFF !important; box-shadow: 0 12px 28px rgba(0, 102, 255, 0.22) !important;" data-nav-btn="내 견적 올려서 진단받기">
+            <div class="nice-hero-card-white" style="background: linear-gradient(145deg, #0066FF 0%, #0052CC 100%); border: 2px solid #0047B3; color: #FFFFFF; box-shadow: 0 12px 28px rgba(0, 102, 255, 0.22);" data-nav-btn="내 견적 올려서 진단받기">
                 <div>
                     <div style="display: inline-block; background: rgba(255,255,255,0.22); color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px; margin-bottom: 10px;">메인 기능 1 · 양식초월 7대 공종 자동분해</div>
                     <div style="font-size: 22px; font-weight: 900; color: #FFFFFF; line-height: 1.3; margin-bottom: 8px;">
@@ -1348,7 +1381,7 @@ def render_hero_status_section(
                 </div>
             </div>
 
-            <div class="nice-hero-card-white" style="background: #EFEAFF !important; border: 2px solid #C4B5FD !important; box-shadow: 0 12px 28px rgba(107, 33, 255, 0.12) !important;" data-nav-btn="이미지 올려서 예상 견적받기">
+            <div class="nice-hero-card-white" style="background: #EFEAFF; border: 2px solid #C4B5FD; box-shadow: 0 12px 28px rgba(107, 33, 255, 0.12);" data-nav-btn="이미지 올려서 예상 견적받기">
                 <div>
                     <div style="display: inline-block; background: #6B21FF; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px; margin-bottom: 10px;">
                         메인 기능 2 · 비전 AI 공간·키트 산출
@@ -1767,7 +1800,7 @@ def render_public_benchmarks_detail_page() -> None:
                     <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-top: 4px solid #0066FF; border-radius: 20px; padding: 24px 26px; margin-bottom: 18px; box-shadow: 0 4px 16px rgba(25, 31, 40, 0.04);">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
                             <span style="background: #E8F1FF; color: #0066FF; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px;">{key}</span>
-                            <a href="{b_info.get('url', '#')}" target="_blank" style="font-size: 12.5px; font-weight: 700; color: #0066FF !important;">공식 기관 고시 확인 ↗</a>
+                            <a href="{b_info.get('url', '#')}" target="_blank" style="font-size: 12.5px; font-weight: 700; color: #0066FF;">공식 기관 고시 확인 ↗</a>
                         </div>
                         <div style="font-size: 19px; font-weight: 800; color: #191F28; margin-bottom: 6px;">{b_info['기관명']}</div>
                         <div style="font-size: 13px; color: #667085; font-weight: 600; margin-bottom: 12px;">📜 근거 법령: {b_info['법령근거']}</div>
@@ -1808,7 +1841,7 @@ def render_page_section_header(
             <span style="font-size: 12.5px; font-weight: 800; color: #0066FF; letter-spacing: 0.04em;">{eyebrow}</span>
             <span style="background: #E8F1FF; color: #0066FF; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px;">● {badge_text}</span>
         </div>
-        <h2 style="margin: 0 0 8px 0 !important; font-size: clamp(22px, 2.2vw, 26px) !important; font-weight: 800 !important; color: #191F28 !important;">
+        <h2 style="margin: 0 0 8px 0; font-size: clamp(22px, 2.2vw, 26px); font-weight: 800; color: #191F28;">
             {title}
         </h2>
         <p style="margin: 0; font-size: 15px; color: #667085; line-height: 1.6;">
@@ -1872,8 +1905,8 @@ def render_mogam_footer(admin_email: str = "feelingsoo@naver.com") -> None:
                 </div>
                 <div style="font-size: 12.5px; color: #667085; line-height: 1.7;">
                     제일기획 AX 견적감독관 &nbsp;|&nbsp; 6대 공공기준(KIDP · KOSA · KENCA · KBIZ · 조달청 나라장터 · 근로기준법) 및 25.6억 44종 실물 키트 정산 아카이브 연동<br/>
-                    공식 서비스 도메인: <a href="https://ax-estimate-director.onrender.com" target="_blank" style="color: #667085 !important; text-decoration: underline !important;">ax-estimate-director.onrender.com</a> &nbsp;|&nbsp;
-                    <a href="https://ax-estimate-supervisor.onrender.com" target="_blank" style="color: #667085 !important; text-decoration: underline !important;">ax-estimate-supervisor.onrender.com</a><br/>
+                    공식 서비스 도메인: <a href="https://ax-estimate-director.onrender.com" target="_blank" style="color: #667085; text-decoration: underline;">ax-estimate-director.onrender.com</a> &nbsp;|&nbsp;
+                    <a href="https://ax-estimate-supervisor.onrender.com" target="_blank" style="color: #667085; text-decoration: underline;">ax-estimate-supervisor.onrender.com</a><br/>
                     COPYRIGHT(C) 2026 CHEIL WORLDWIDE AX ESTIMATE GOVERNANCE. ALL RIGHTS RESERVED.
                 </div>
             </div>
