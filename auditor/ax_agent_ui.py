@@ -172,26 +172,31 @@ def render_ax_workflow_guidance_banner(current_step: str, key_suffix: str = "top
 
 def render_main_home_upload_hero(key_prefix: str = "home_hero") -> None:
     """
-    메인 페이지 최상단 양대 핵심 액션 히어로:
-    1) [좌측 메인] 📤 내 견적 올려서 진단받기 (PDF, XLSX, XLS, CSV 업로드 즉시 AI 분해·공공단가 비교·적정성 진단)
-    2) [우측 메인] 📷 이미지 올려서 예상 견적받기 (3D 투시도·현장 사진·도면 PNG, JPG, WEBP 업로드 즉시 비전 AI 예상견적 산출)
+    메인 홈페이지 첫 장 (미니멀 3대 핵심 기능 레이아웃):
+    첫 화면에는 복잡한 서브 탭들을 모두 제거하고 오직 아래 3가지 핵심 기능만 깔끔하게 보여줍니다.
+    1) 🔐 로그인 (현재 인증된 계정 상태 및 로그아웃)
+    2) 📤 견적올리기 — 내 견적 올려서 진단받기 (진블루 #0066FF 카드 -> 클릭 시 다음 페이지 AX_UPLOAD로 즉시 이동)
+    3) 📷 이미지로 견적받기 — 이미지 올려서 예상 견적받기 (연보라 #EFEAFF 카드 -> 클릭 시 다음 페이지 VISION_ESTIMATOR로 즉시 이동)
     """
-    from auditor.vision_estimator import analyze_image_features, estimate_costs_from_vision
+    curr_u = st.session_state.get("authenticated_user", {})
+    u_name = curr_u.get("name", "승인 정회원")
+    u_dept = curr_u.get("department", "제일기획")
+    u_email = curr_u.get("email", "")
 
     st.markdown(
         clean_html(
-            """
-            <div style="text-align: center; margin: 6px 0 18px 0;">
-                <div style="display: inline-flex; align-items: center; gap: 8px; background: #E8F1FF; color: #0066FF; font-size: 13px; font-weight: 800; padding: 6px 18px; border-radius: 999px; margin-bottom: 10px;">
-                    <span>🚀 CHEIL AI 견적감독관 2.0</span>
-                    <span>·</span>
-                    <span>원하시는 메인 서비스를 선택해 파일을 올려주세요</span>
+            f"""
+            <div style="max-width: 1080px; margin: 12px auto 26px auto; text-align: center;">
+                <div style="display: inline-flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1.5px solid #E5E7EB; padding: 8px 20px; border-radius: 999px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(25, 31, 40, 0.04);">
+                    <span style="background: #ECFDF5; color: #059669; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px;">🔐 1. 로그인 완료</span>
+                    <span style="font-size: 13.5px; font-weight: 700; color: #191F28;">{u_name} ({u_dept})</span>
+                    <span style="font-size: 12.5px; color: #667085;">{u_email}</span>
                 </div>
-                <h1 style="margin: 0 0 8px 0 !important; font-size: clamp(25px, 2.8vw, 33px) !important; font-weight: 900 !important; color: #191F28 !important; letter-spacing: -0.025em;">
-                    내 견적 올려서 진단받기 &nbsp;vs&nbsp; 이미지 올려서 예상 견적받기
+                <h1 style="margin: 0 0 10px 0 !important; font-size: clamp(28px, 3.2vw, 38px) !important; font-weight: 900 !important; color: #191F28 !important; letter-spacing: -0.03em;">
+                    어떤 견적 업무를 시작하시겠습니까?
                 </h1>
-                <p style="margin: 0 auto; max-width: 760px; font-size: 15.5px; color: #667085; line-height: 1.55;">
-                    이미 받은 견적서(PDF·엑셀)의 단가 적정성을 검증하거나, 3D 투시도·현장 사진 한 장으로 공인 기준 예상 견적서를 1초 만에 산출하세요.
+                <p style="margin: 0 auto; max-width: 640px; font-size: 16px; color: #667085; line-height: 1.6;">
+                    원하시는 기능 탭을 클릭하면 다음 페이지로 이동하여 즉시 AI 분석을 실행합니다.
                 </p>
             </div>
             """
@@ -202,178 +207,83 @@ def render_main_home_upload_hero(key_prefix: str = "home_hero") -> None:
     col_est, col_img = st.columns(2, gap="large")
 
     # ==========================================================================
-    # [메인 기능 1] 내 견적 올려서 진단받기 (PDF, XLSX, XLS, CSV -> AI 견적 분석·단가 비교·적정성 진단)
+    # [핵심 탭 1 · 진블루] 📤 견적올리기 (내 견적 올려서 진단받기) -> 클릭 시 다음 페이지(AX_UPLOAD)로 이동
     # ==========================================================================
     with col_est:
         st.markdown(
             clean_html(
                 """
-                <div style="background: linear-gradient(145deg, #0066FF 0%, #0052CC 100%); color: #FFFFFF; border: 2px solid #0047B3; border-radius: 22px; padding: 26px 26px 20px 26px; margin-bottom: 12px; box-shadow: 0 14px 32px rgba(0, 102, 255, 0.24);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                        <span style="background: rgba(255, 255, 255, 0.22); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.35); font-size: 12.5px; font-weight: 800; padding: 5px 14px; border-radius: 999px;">
-                            메인 기능 1 · 견적 적정성 진단
-                        </span>
-                        <div style="width: 48px; height: 48px; border-radius: 14px; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.32); display: flex; align-items: center; justify-content: center; font-size: 26px;">
-                            📊
+                <div data-nav-btn="내 견적 올려서 진단받기 시작" style="cursor: pointer; background: linear-gradient(145deg, #0066FF 0%, #0052CC 100%); color: #FFFFFF; border: 2.5px solid #0047B3; border-radius: 26px; padding: 36px 32px 30px 32px; min-height: 310px; display: flex; flex-direction: column; justify-content: space-between; margin-bottom: 14px; box-shadow: 0 18px 38px rgba(0, 102, 255, 0.24); transition: transform 0.2s ease;">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+                            <span style="background: rgba(255, 255, 255, 0.22); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.35); font-size: 13px; font-weight: 800; padding: 6px 16px; border-radius: 999px;">
+                                MAIN TAB 01 · 견적올리기
+                            </span>
+                            <div style="width: 56px; height: 56px; border-radius: 18px; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35); display: flex; align-items: center; justify-content: center; font-size: 30px;">
+                                📤
+                            </div>
                         </div>
+                        <h2 style="margin: 0 0 12px 0 !important; font-size: 28px !important; font-weight: 900 !important; color: #FFFFFF !important; letter-spacing: -0.02em; line-height: 1.25;">
+                            내 견적 올려서 진단받기 &gt;
+                        </h2>
+                        <p style="margin: 0 0 18px 0; font-size: 15px; color: rgba(255, 255, 255, 0.92); line-height: 1.65;">
+                            검토할 견적서(PDF · XLSX · XLS · CSV)를 올리면 AI가 세부 항목을 분해하고, 공공기관 단가와 비교하여 적정성 검토 보고서까지 자동으로 작성합니다.
+                        </p>
                     </div>
-                    <h2 style="margin: 0 0 8px 0 !important; font-size: 25px !important; font-weight: 900 !important; color: #FFFFFF !important; letter-spacing: -0.02em;">
-                        📤 내 견적 올려서 진단받기
-                    </h2>
-                    <p style="margin: 0 0 14px 0; font-size: 14px; color: rgba(255, 255, 255, 0.92); line-height: 1.55;">
-                        검토할 견적서를 업로드하면 AI가 <strong style="color: #FFFFFF; text-decoration: underline;">10대 비용 분해 · '1식' 항목 세부 분해 · 공공기관 단가 비교 · 5대 적정성(GREEN/YELLOW/RED) 진단</strong> 및 종합 보고서까지 자동 완성합니다.
-                    </p>
-                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                        <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;">📄 PDF</span>
-                        <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;">📊 XLSX / XLS</span>
-                        <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;">📑 CSV</span>
-                        <span style="background: #FFFFFF; color: #0066FF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">⚡ 업로드 즉시 진단 이동</span>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.22);">
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;">PDF · XLSX · CSV</span>
+                            <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;">공공단가 비교</span>
+                        </div>
+                        <span style="background: #FFFFFF; color: #0066FF; padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
                     </div>
                 </div>
                 """
             ),
             unsafe_allow_html=True,
         )
-
-        uploaded_est = st.file_uploader(
-            "📥 [내 견적 올려서 진단받기] 여기에 견적서 파일(PDF, XLSX, XLS, CSV)을 드래그 앤 드롭하거나 선택하세요",
-            type=["pdf", "xlsx", "xls", "csv"],
-            key=f"{key_prefix}_instant_uploader",
-        )
-        if uploaded_est is not None:
-            file_sig = f"{uploaded_est.name}_{uploaded_est.size}"
-            if st.session_state.get("_last_auto_analyzed_sig") != file_sig:
-                with st.spinner(f"🤖 '{uploaded_est.name}' 견적서를 분해하고 공공기관 단가 DB와 대조 진단 중입니다..."):
-                    bundle = run_full_ax_pipeline(
-                        uploaded_est.getvalue(),
-                        uploaded_est.name,
-                        save_history=True,
-                        modification_note="메인 홈 '내 견적 올려서 진단받기' 즉시 업로드 분석",
-                    )
-                    st.session_state["ax_active_bundle"] = bundle
-                    st.session_state["_last_auto_analyzed_sig"] = file_sig
-                st.success(f"✅ '{uploaded_est.name}' AI 진단 완료! 상세 진단 페이지로 이동합니다.")
-                navigate_to_feature("AX_ANALYZE", auto_load_mock=True)
-
-        e_b1, e_b2 = st.columns(2)
-        with e_b1:
-            if st.button("📤 내 견적 올려서 진단받기 (전용 화면) →", type="primary", use_container_width=True, key=f"{key_prefix}_btn_go_upload"):
-                navigate_to_feature("AX_UPLOAD", auto_load_mock=False)
-        with e_b2:
-            if st.button("🧪 샘플 모의견적서로 1초 진단 체험 →", use_container_width=True, key=f"{key_prefix}_btn_mock_start"):
-                mock_p = DATA_DIR / "samples" / "모의견적서_2026_갤럭시전시_테스트.xlsx"
-                if mock_p.exists():
-                    with st.spinner("🤖 모의견적서를 분석하고 공공단가와 비교 중입니다..."):
-                        bundle = run_full_ax_pipeline(
-                            mock_p.read_bytes(),
-                            mock_p.name,
-                            preferred_sheet="1. 수원 사업장",
-                            save_history=True,
-                            modification_note="메인 홈 모의견적서 원클릭 진단",
-                        )
-                        st.session_state["ax_active_bundle"] = bundle
-                navigate_to_feature("AX_ANALYZE", auto_load_mock=True)
+        if st.button("📤 견적올리기 — 내 견적 올려서 진단받기 시작 →", type="primary", use_container_width=True, key=f"{key_prefix}_btn_go_upload"):
+            navigate_to_feature("AX_UPLOAD", auto_load_mock=False)
 
     # ==========================================================================
-    # [메인 기능 2] 이미지 올려서 예상 견적받기 (PNG, JPG, WEBP -> 비전 AI 공간·키트 예상 견적서 산출)
+    # [핵심 탭 2 · 연보라] 📷 이미지로 견적받기 (이미지 올려서 예상 견적받기) -> 클릭 시 다음 페이지(VISION_ESTIMATOR)로 이동
     # ==========================================================================
     with col_img:
         st.markdown(
             clean_html(
                 """
-                <div style="background: #EFEAFF; border: 2.5px solid #C4B5FD; border-radius: 22px; padding: 26px 26px 20px 26px; margin-bottom: 12px; box-shadow: 0 14px 32px rgba(107, 33, 255, 0.12);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                        <span style="background: #6B21FF; color: #FFFFFF; font-size: 12.5px; font-weight: 800; padding: 5px 14px; border-radius: 999px;">
-                            메인 기능 2 · 비전 AI 예상견적
-                        </span>
-                        <div style="width: 48px; height: 48px; border-radius: 14px; background: #FFFFFF; border: 1px solid #DDD6FE; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 4px 12px rgba(107, 33, 255, 0.12);">
-                            📷
+                <div data-nav-btn="이미지 올려서 예상 견적받기 시작" style="cursor: pointer; background: #EFEAFF; border: 2.5px solid #C4B5FD; border-radius: 26px; padding: 36px 32px 30px 32px; min-height: 310px; display: flex; flex-direction: column; justify-content: space-between; margin-bottom: 14px; box-shadow: 0 18px 38px rgba(107, 33, 255, 0.14); transition: transform 0.2s ease;">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+                            <span style="background: #6B21FF; color: #FFFFFF; font-size: 13px; font-weight: 800; padding: 6px 16px; border-radius: 999px;">
+                                MAIN TAB 02 · 이미지로 견적받기
+                            </span>
+                            <div style="width: 56px; height: 56px; border-radius: 18px; background: #FFFFFF; border: 1.5px solid #DDD6FE; display: flex; align-items: center; justify-content: center; font-size: 30px; box-shadow: 0 4px 12px rgba(107, 33, 255, 0.12);">
+                                📷
+                            </div>
                         </div>
+                        <h2 style="margin: 0 0 12px 0 !important; font-size: 28px !important; font-weight: 900 !important; color: #191F28 !important; letter-spacing: -0.02em; line-height: 1.25;">
+                            이미지 올려서 예상 견적받기 &gt;
+                        </h2>
+                        <p style="margin: 0 0 18px 0; font-size: 15px; color: #4C1D95; line-height: 1.65;">
+                            전시 부스 3D 투시도 · 현장 사진 · 키트 이미지를 올리면 비전 AI가 공간·자재 사양을 인식하여 44종 실물 정산 DB 및 공인 단가 기반 예상 견적서(.xlsx)를 산출합니다.
+                        </p>
                     </div>
-                    <h2 style="margin: 0 0 8px 0 !important; font-size: 25px !important; font-weight: 900 !important; color: #191F28 !important; letter-spacing: -0.02em;">
-                        📷 이미지 올려서 예상 견적받기
-                    </h2>
-                    <p style="margin: 0 0 14px 0; font-size: 14px; color: #4C1D95; line-height: 1.55;">
-                        전시 부스 <strong style="color: #5B21B6;">3D 투시도 · 현장 사진 · 키트 렌더링 이미지</strong>를 올리면 AI가 자재·가공 복잡도를 인식하고 <strong style="color: #5B21B6;">25.6억 44종 실물 정산 DB 및 6대 공인단가 기반 예상 견적서(.xlsx)</strong>를 산출합니다.
-                    </p>
-                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                        <span style="background: #FFFFFF; color: #6B21FF; border: 1px solid #DDD6FE; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">🖼️ PNG / JPG / WEBP</span>
-                        <span style="background: #FFFFFF; color: #6B21FF; border: 1px solid #DDD6FE; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">📐 3D 투시도 · 현장사진</span>
-                        <span style="background: #6B21FF; color: #FFFFFF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">⚡ 업로드 즉시 예상견적 산출</span>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 1px solid #DDD6FE;">
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <span style="background: #FFFFFF; color: #6B21FF; border: 1px solid #DDD6FE; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">PNG · JPG · WEBP</span>
+                            <span style="background: #FFFFFF; color: #6B21FF; border: 1px solid #DDD6FE; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">44종 실물 키트 DB</span>
+                        </div>
+                        <span style="background: #6B21FF; color: #FFFFFF; padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
                     </div>
                 </div>
                 """
             ),
             unsafe_allow_html=True,
         )
-
-        uploaded_img = st.file_uploader(
-            "📷 [이미지 올려서 예상 견적받기] 여기에 3D 투시도·현장 사진(PNG, JPG, WEBP)을 드래그 앤 드롭하거나 선택하세요",
-            type=["png", "jpg", "jpeg", "webp"],
-            key=f"{key_prefix}_instant_vision_uploader",
-        )
-        if uploaded_img is not None:
-            img_sig = f"v_{uploaded_img.name}_{uploaded_img.size}"
-            if st.session_state.get("_last_auto_vision_sig") != img_sig:
-                with st.spinner(f"🤖 '{uploaded_img.name}' 이미지를 비전 AI로 분석하여 공종별 예상 견적서를 산출 중입니다..."):
-                    img_bytes = uploaded_img.getvalue()
-                    v_feats = analyze_image_features(img_bytes, hints="메인 홈 업로드 이미지 자동 비전 분석")
-                    v_est = estimate_costs_from_vision(
-                        features=v_feats,
-                        project_type=v_feats.get("detected_type", "팝업스토어 / 전시 부스"),
-                        scale="중형 (5~15평 / 키트 3~5대)",
-                        tier="고급형 (Premium - 2색 도장/2축 서보/사이니지)",
-                        options={
-                            "야간할증_포함": False,
-                            "예비버퍼_추가": True,
-                            "SW개발_포함": True,
-                            "무선시건_포함": True,
-                        },
-                        hints="메인 홈 이미지 직접 업로드",
-                        preset_key=None,
-                    )
-                    st.session_state["home_uploaded_vision_bytes"] = img_bytes
-                    st.session_state["home_uploaded_vision_name"] = uploaded_img.name
-                    st.session_state["last_vision_estimate"] = v_est
-                    st.session_state["last_vision_features"] = v_feats
-                    st.session_state["_last_auto_vision_sig"] = img_sig
-                    st.session_state["v_img_mode_ trigger_upload"] = True
-                st.success(f"✅ '{uploaded_img.name}' 비전 AI 예상 견적 산출 완료! 결과 페이지로 이동합니다.")
-                navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
-
-        v_b1, v_b2 = st.columns(2)
-        with v_b1:
-            if st.button("📷 이미지 올려서 예상 견적받기 (전용 화면) →", type="primary", use_container_width=True, key=f"{key_prefix}_btn_go_vision"):
-                st.session_state["v_img_mode_trigger_upload"] = True
-                navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
-        with v_b2:
-            if st.button("🖼️ 44종 실물 제작 키트 사진으로 체험 →", use_container_width=True, key=f"{key_prefix}_btn_vision_sample"):
-                st.session_state["auto_run_vision_once"] = True
-                navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
-
-    # 하단 최근 분석 이력 빠른 복원 바
-    history = ensure_default_history_seeded()
-    if history:
-        st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
-        h_cols = st.columns([1.1, 1.3, 1.3, 1.3])
-        with h_cols[0]:
-            st.markdown(
-                "<div style='padding: 8px 12px; font-size: 13.5px; font-weight: 800; color: #0066FF;'>🗂️ 최근 진단 이력 바로 열기:</div>",
-                unsafe_allow_html=True,
-            )
-        for idx, h in enumerate(history[:3]):
-            with h_cols[idx + 1]:
-                lbl = f"📄 {h['estimate_title'][:16]} (₩{h['supply_amount']/1e8:.2f}억 · {h['item_count']}건)"
-                if st.button(lbl, use_container_width=True, key=f"{key_prefix}_recent_hist_{idx}"):
-                    st.session_state["ax_active_bundle"] = {
-                        "parsed_meta": h["parsed_meta"],
-                        "decomp_result": h["decomp_result"],
-                        "comp_result": h["comp_result"],
-                        "eval_result": h["eval_result"],
-                        "report_data": h["report_data"],
-                        "history_entry": h,
-                    }
-                    navigate_to_feature("AX_ANALYZE", auto_load_mock=False)
+        if st.button("📷 이미지로 견적받기 — 이미지 올려서 예상 견적받기 시작 →", type="primary", use_container_width=True, key=f"{key_prefix}_btn_go_vision"):
+            st.session_state["v_img_mode_trigger_upload"] = True
+            navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
 
 
 # ==============================================================================

@@ -724,13 +724,6 @@ def enforce_authentication_gate() -> bool:
                     )
 
     st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-
-    # [2. 서비스 미리보기 (로그인 후 활성화)] 3열 진단 카드 + 8열 아이콘 메뉴 + 3x2 핵심 감리 인사이트 카드
-    render_hero_status_section(is_authenticated=False)
-    render_middle_portal_sections(is_authenticated=False)
-
-    # [4. 본문 하단] 5열 공인 벤치마크 + 알려드려요 공지 바 + 화이트 푸터
-    render_bottom_benchmark_and_notice(admin_email=ADMIN_EMAIL)
     render_mogam_footer(admin_email=ADMIN_EMAIL)
 
     return False

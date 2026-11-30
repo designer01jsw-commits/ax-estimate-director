@@ -937,86 +937,60 @@ def render_top_portal_header(
     user: Optional[Dict[str, Any]] = None,
     active_section: str = "audit",
 ) -> None:
-    """1. 상단: 브랜드 로고(CHEIL 지키미 · AI 견적감독관), 주요 메뉴, 계정 및 보조 메뉴"""
+    """
+    심플하고 정돈된 상단 헤더:
+    - 메인 홈 첫 페이지(`HOME`)에서는 불필요한 다중 탭 바를 숨기고 오직 [로그인 상태 · 견적올리기 · 이미지로 견적받기] 3대 핵심 구조만 깔끔하게 보여줍니다.
+    - 세부 기능 페이지(`curr_page != "HOME"`)로 넘어갔을 때만 상단에 단계 이동 탭 바를 표시합니다.
+    """
     is_authed = bool(user and user.get("status") == "approved")
+    curr_page = st.session_state.get("active_feature_page", "HOME")
+
     if is_authed:
         u_name = user.get("name", "정회원")
         u_dept = user.get("department", "제일기획")
-        util_html = f"""
-        <span style="color: #059669; font-weight: 700;">● {u_name} ({u_dept}) 보안인증됨</span>
-        <span style="color: #D0D5DD;">|</span>
-        <span class="nice-util-link">승인관리자: {admin_email}</span>
-        <span style="color: #D0D5DD;">|</span>
-        <a href="https://ax-estimate-supervisor.onrender.com" target="_blank" class="nice-util-link">공식도메인 ↗</a>
-        """
+        status_pill = f'<span style="background:#ECFDF5; color:#059669; border:1px solid #A7F3D0; padding:6px 14px; border-radius:999px; font-size:13px; font-weight:800;">● {u_name} ({u_dept}) 로그인됨</span>'
     else:
-        util_html = f"""
-        <a href="#nice-auth-section" class="nice-util-link" style="font-weight: 700; color: #191F28 !important;">로그인</a>
-        <span style="color: #D0D5DD;">|</span>
-        <a href="#nice-auth-section" class="nice-util-link">회원가입 신청</a>
-        <span style="color: #D0D5DD;">|</span>
-        <a href="#nice-auth-section" class="nice-util-link">아이디·비밀번호 찾기</a>
-        """
+        status_pill = '<a href="#nice-auth-section" style="background:#E8F1FF; color:#0066FF !important; border:1px solid #BFDBFE; padding:6px 14px; border-radius:999px; font-size:13px; font-weight:800; text-decoration:none;">🔒 로그인 필수</a>'
 
-    curr_page = st.session_state.get("active_feature_page", "HOME")
-    c_m1 = "nice-nav-item active" if curr_page == "HOME" else "nice-nav-item"
-    c_m2 = "nice-nav-item active" if curr_page == "AX_UPLOAD" else "nice-nav-item"
-    c_m3 = "nice-nav-item active" if curr_page == "AX_ANALYZE" else "nice-nav-item"
-    c_m4 = "nice-nav-item active" if curr_page == "AX_COMPARE" else "nice-nav-item"
-    c_m5 = "nice-nav-item active" if curr_page == "AX_REVIEW" else "nice-nav-item"
-    c_m6 = "nice-nav-item active" if curr_page == "AX_REPORT" else "nice-nav-item"
-    c_m7 = "nice-nav-item active" if curr_page in ("AX_BENCHMARK_DB", "PUBLIC_BENCHMARKS") else "nice-nav-item"
-    c_m8 = "nice-nav-item active" if curr_page == "AX_HISTORY" else "nice-nav-item"
+    c_home = "nice-nav-item active" if curr_page == "HOME" else "nice-nav-item"
+    c_est = "nice-nav-item active" if curr_page.startswith(("AX_", "AUDIT_")) else "nice-nav-item"
+    c_img = "nice-nav-item active" if curr_page.startswith("VISION_") else "nice-nav-item"
 
     html = f"""
-    <header class="nice-header-wrap">
-        <div class="nice-util-bar">
-            {util_html}
-        </div>
+    <header class="nice-header-wrap" style="padding: 16px 28px; margin-bottom: 20px;">
         <div class="nice-gnb-row">
             <div class="nice-logo-box" data-nav-btn="AI 견적감독관 홈" title="클릭 시 메인 홈 페이지로 이동">
                 <span class="nice-logo-badge">CHEIL</span>
                 <span class="nice-logo-text">지키미</span>
                 <span class="nice-logo-sub">AI 견적감독관 홈</span>
             </div>
-            <nav class="nice-nav-menu" aria-label="8대 주요 서비스 메뉴">
-                <span class="{c_m1}" data-nav-btn="AI 견적감독관 홈">1. AI 견적감독관 홈</span>
-                <span class="{c_m2}" data-nav-btn="견적서 업로드">2. 견적서 업로드</span>
-                <span class="{c_m3}" data-nav-btn="견적서 분석">3. 견적서 분석</span>
-                <span class="{c_m4}" data-nav-btn="단가 비교">4. 단가 비교</span>
-                <span class="{c_m5}" data-nav-btn="적정성 검토">5. 적정성 검토</span>
-                <span class="{c_m6}" data-nav-btn="최종 보고서">6. 최종 검토 보고서</span>
-                <span class="{c_m7}" data-nav-btn="기준 데이터">7. 기준 데이터 관리</span>
-                <span class="{c_m8}" data-nav-btn="분석 이력">8. 분석 이력</span>
+            <nav class="nice-nav-menu" aria-label="3대 핵심 서비스 메뉴">
+                <span class="{c_home}" data-nav-btn="AI 견적감독관 홈">AI 견적감독관 홈</span>
+                <span class="{c_est}" data-nav-btn="내 견적 올려서 진단받기">견적올리기 (적정성 진단)</span>
+                <span class="{c_img}" data-nav-btn="이미지 올려서 예상 견적받기">이미지로 견적받기 (비전 AI)</span>
             </nav>
             <div class="nice-menu-right">
-                <span class="nice-allmenu-pill" data-nav-btn="종합진단실">
-                    <span>{'전문감리 ☰' if is_authed else '보안인증 🔒'}</span>
-                    <span style="color: #0066FF; font-weight: 900;">🔍</span>
-                </span>
+                {status_pill}
             </div>
         </div>
     </header>
     """
     st.markdown(clean_html(html), unsafe_allow_html=True)
-
-    # 모든 페이지에서 상단 헤더 로고('AI 견적감독관 홈') 및 GNB 메뉴 클릭이 작동하도록 브릿지 주입
     inject_portal_click_bridge()
 
-    # STEP 06: 8대 메인 메뉴 버튼 바 (로그인 완료 시에만 노출 및 이동 허용)
-    if is_authed:
-        m_cols = st.columns(8)
-        menu_8_defs = [
+    # 세부 페이지(다음 페이지)로 넘어간 경우에만 상단에 깔끔한 단계 이동 바를 노출 (메인 홈 첫 장에서는 숨김!)
+    if is_authed and curr_page != "HOME":
+        m_cols = st.columns(7)
+        step_nav_defs = [
             ("HOME", "🏠 AI 견적감독관 홈", "gnb_btn_home"),
-            ("AX_UPLOAD", "📤 2.견적서 업로드", "gnb_btn_ax_upload"),
-            ("AX_ANALYZE", "🧩 3.견적서 분석", "gnb_btn_ax_analyze"),
-            ("AX_COMPARE", "⚖️ 4.단가 비교", "gnb_btn_ax_compare"),
-            ("AX_REVIEW", "🚦 5.적정성 검토", "gnb_btn_ax_review"),
-            ("AX_REPORT", "📑 6.최종 보고서", "gnb_btn_ax_report"),
-            ("AX_BENCHMARK_DB", "🏛️ 7.기준 데이터", "gnb_btn_ax_db"),
-            ("AX_HISTORY", "🗂️ 8.분석 이력", "gnb_btn_ax_history"),
+            ("AX_UPLOAD", "📤 1.견적올리기", "gnb_btn_ax_upload"),
+            ("AX_ANALYZE", "🧩 2.견적분석", "gnb_btn_ax_analyze"),
+            ("AX_COMPARE", "⚖️ 3.단가비교", "gnb_btn_ax_compare"),
+            ("AX_REVIEW", "🚦 4.적정성검토", "gnb_btn_ax_review"),
+            ("AX_REPORT", "📑 5.최종보고서", "gnb_btn_ax_report"),
+            ("VISION_ESTIMATOR", "📷 이미지로 견적받기", "gnb_btn_vision"),
         ]
-        for idx, (p_code, p_lbl, p_key) in enumerate(menu_8_defs):
+        for idx, (p_code, p_lbl, p_key) in enumerate(step_nav_defs):
             with m_cols[idx]:
                 if st.button(
                     p_lbl,
@@ -1024,25 +998,9 @@ def render_top_portal_header(
                     type="primary" if curr_page == p_code else "secondary",
                     key=p_key,
                 ):
-                    navigate_to_feature(p_code, auto_load_mock=(p_code != "HOME"))
-
-        # 기존 특화 기능 빠른 접근 서브 바 (1:1 기준대조 감리 · 비전 AI · AI 시간/비용 비교 · 실적 학습 · 6대 공인기준)
-        s1, s2, s3, s4, s5 = st.columns(5)
-        with s1:
-            if st.button("🎯 1:1 기준대조 공종진단", use_container_width=True, type="primary" if curr_page == "AUDIT_CROSS" else "secondary", key="gnb_btn_cross"):
-                navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
-        with s2:
-            if st.button("🏛️ 감독관 종합진단실 열기", use_container_width=True, type="primary" if curr_page == "AUDIT_DIAGNOSTICS" else "secondary", key="gnb_btn_diag"):
-                navigate_to_feature("AUDIT_DIAGNOSTICS", auto_load_mock=True)
-        with s3:
-            if st.button("📷 비전 AI 예상견적", use_container_width=True, type="primary" if curr_page == "VISION_ESTIMATOR" else "secondary", key="gnb_btn_vision"):
-                navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
-        with s4:
-            if st.button("⏱️ AI 시간·비용 비교", use_container_width=True, type="primary" if curr_page == "AI_COST_ANALYZER" else "secondary", key="gnb_btn_aicost"):
-                navigate_to_feature("AI_COST_ANALYZER", auto_load_mock=False)
-        with s5:
-            if st.button("🏛️ 6대 공인단가 기준", use_container_width=True, type="primary" if curr_page == "PUBLIC_BENCHMARKS" else "secondary", key="gnb_btn_bench"):
-                navigate_to_feature("PUBLIC_BENCHMARKS", auto_load_mock=False)
+                    if p_code == "VISION_ESTIMATOR":
+                        st.session_state["v_img_mode_trigger_upload"] = True
+                    navigate_to_feature(p_code, auto_load_mock=(p_code not in ("HOME", "AX_UPLOAD", "VISION_ESTIMATOR")))
 
 
 def render_hero_status_section(

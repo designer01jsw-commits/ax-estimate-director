@@ -180,6 +180,27 @@ def main():
     # 1. 상단 공통 헤더 (브랜드 로고, 주요 메뉴, 계정 및 보조 메뉴 - 클릭 시 해당 기능 페이지로 즉시 이동)
     render_top_portal_header(user=curr_user, active_section=active_sec)
 
+    # 메인 홈 첫 화면(HOME)에서는 좌측 사이드바와 복잡한 서브 메뉴를 숨기고 오직 [로그인 · 견적올리기 · 이미지로 견적받기] 3개 핵심 기능만 집중 노출
+    if active_page == "HOME":
+        st.markdown(
+            clean_html(
+                """
+                <style>
+                    [data-testid="stSidebar"],
+                    [data-testid="collapsedControl"],
+                    [data-testid="stSidebarCollapseButton"] {
+                        display: none !important;
+                    }
+                </style>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
+        render_main_home_upload_hero(key_prefix="authed_home_hero")
+        st.markdown("<div style='height: 36px;'></div>", unsafe_allow_html=True)
+        render_mogam_footer()
+        return
+
     # AX Agent 2.0 8대 메인 메뉴 및 전용 독립 기능 페이지 라우팅
     if active_page == "AX_UPLOAD":
         render_ax_upload_page()
@@ -513,90 +534,11 @@ def main():
         render_mogam_footer()
         return
 
-    # 메인 포털 홈 화면 (active_page == "HOME"일 때 항상 메인 포털 홈 렌더링)
+    # 메인 포털 홈 첫 화면 (active_page == "HOME"일 때 오직 1.로그인 상태 · 2.견적올리기 · 3.이미지로 견적받기 3개 핵심 요소만 미니멀하게 표시)
     active_page = st.session_state.get("active_feature_page", "HOME")
     if active_page == "HOME":
-        # [핵심 UX 변경] 메인 접속 즉시 견적서 업로드 유도 영역 + AI 업무 안내 배너
         render_main_home_upload_hero(key_prefix="authed_home_hero")
-        render_ax_workflow_guidance_banner("AX_HOME", key_suffix="authed_home")
-
-        b_budget_str = f"₩{selected_proj['total_budget']/1e8:.1f}억 확정" if (selected_proj and selected_proj.get("total_budget")) else selected_proj.get("name", "공인 기준가이드")[:12]
-        render_hero_status_section(
-            is_authenticated=True,
-            score_val="53",
-            sub_metrics={"col1": f"기준: {proj_id}", "col2": "모의견적 대기", "col3": "6대 공인단가"},
-            baseline_title=b_budget_str,
-            baseline_sub=f"기준 장착 완료: {orig_file_name} ({selected_proj.get('client', '제일기획')})",
-            target_title="내 견적 올려서 진단받기",
-            target_sub="클릭 시 견적서(PDF·XLSX·CSV) 업로드 및 AI 적정성 진단 페이지로 즉시 이동",
-        )
-
-        # 첫 화면 핵심 상태 요약 및 모의견적서 직접 업로드/즉시 실행 바
-        st.markdown(
-            clean_html(
-                f"""
-                <div id="workspace-main" style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 20px; padding: 24px 28px; margin-bottom: 18px; box-shadow: 0 4px 16px rgba(25, 31, 40, 0.04);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
-                        <div>
-                            <span style="font-size: 12.5px; font-weight: 800; color: #0066FF;">현재 장착된 기준 가이드 (STEP 01 완료) · 모든 기능 카드 클릭 시 해당 페이지로 즉시 이동</span>
-                            <div style="font-size: 20px; font-weight: 800; color: #191F28; margin-top: 2px;">{selected_proj.get('name', '기준 견적서')}</div>
-                        </div>
-                        <span class="mc-pill-chip mc-chip-green">● 기준가이드 장착 완료 ({orig_file_name})</span>
-                    </div>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; background: #F6F7F9; padding: 14px 18px; border-radius: 14px; font-size: 14px; color: #667085;">
-                        <div>발주처 / 베뉴: <strong style="color: #191F28;">{selected_proj.get('client', '-')} / {selected_proj.get('site', '-')}</strong></div>
-                        <div>통화 / 승인상태: <strong style="color: #191F28;">{currency} · {selected_proj.get('status', '광고주 컨펌 완료')}</strong></div>
-                        <div>기능 실행 방법: <strong style="color: #0066FF;">화면의 모든 기능 제목·카드·아이콘 클릭 또는 아래 모의견적서 업로드</strong></div>
-                    </div>
-                </div>
-                """
-            ),
-            unsafe_allow_html=True,
-        )
-
-        col_act1, col_act2, col_act3, col_act4 = st.columns([1.35, 1.1, 1, 1])
-        with col_act1:
-            if st.button("🧪 갤럭시 전시 모의견적서로 적정성 진단(53점) 즉시 실행", type="primary", use_container_width=True, key="btn_quick_sample_experience"):
-                navigate_to_feature("AUDIT_CROSS", auto_load_mock=True)
-        with col_act2:
-            if st.button("⏱️ AI 활용 작업시간·비용 비교 분석기", use_container_width=True, key="btn_jump_ai_cost"):
-                navigate_to_feature("AI_COST_ANALYZER", auto_load_mock=False)
-        with col_act3:
-            if st.button("📷 비전 AI 투시도 예상견적 산출기", use_container_width=True, key="btn_jump_vision"):
-                navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
-        with col_act4:
-            if st.button("🧠 과거 확정 실적 DB 학습 스튜디오", use_container_width=True, key="btn_jump_learning"):
-                navigate_to_feature("LEARNING_STUDIO", auto_load_mock=False)
-
-        # 메인 화면에서 바로 모의견적서/신규 견적서(.xlsx) 업로드하거나 테스트용 모의견적서 다운로드
-        with st.expander("📂 내 모의견적서 / 신규 비교 견적서(.xlsx) 직접 업로드하여 적정성 진단하기", expanded=False):
-            up_c1, up_c2 = st.columns([2.2, 1])
-            with up_c1:
-                st.file_uploader(
-                    "기준 견적서와 대조할 모의견적서 또는 신규 견적서(.xlsx) 파일을 업로드하면 즉시 적정성 진단 페이지로 이동합니다.",
-                    type=["xlsx"],
-                    key="center_direct_rev_upload",
-                )
-            with up_c2:
-                mock_dl_path = root_dir / "data" / "samples" / "모의견적서_2026_갤럭시전시_테스트.xlsx"
-                if mock_dl_path.exists():
-                    st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
-                    st.download_button(
-                        "📥 테스트용 모의견적서(.xlsx) 다운로드",
-                        data=mock_dl_path.read_bytes(),
-                        file_name="모의견적서_2026_갤럭시전시_테스트.xlsx",
-                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                        use_container_width=True,
-                        key="btn_dl_mock_xlsx_home"
-                    )
-
-        st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
-
-        # 3. 본문 중단: 자주 사용하는 8열 아이콘 메뉴 + 3x2 핵심 감리 인사이트 카드 (모두 클릭 시 해당 기능 페이지 이동)
-        render_middle_portal_sections(is_authenticated=True)
-
-        # 4. 본문 하단: 5열 공인 벤치마크 + 알려드려요 공지 바 + 화이트 푸터 (모두 클릭 시 해당 기능 페이지 이동)
-        render_bottom_benchmark_and_notice(is_authenticated=True)
+        st.markdown("<div style='height: 36px;'></div>", unsafe_allow_html=True)
         render_mogam_footer()
         return
 
