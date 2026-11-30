@@ -319,73 +319,109 @@ def enforce_authentication_gate() -> bool:
         unsafe_allow_html=True,
     )
 
-    # [1. 상단] 브랜드 로고, 8대 주요 메뉴, 계정 및 보조 메뉴 (미로그인 상태)
+    # [1. 상단] 심플 헤더
     render_top_portal_header(admin_email=ADMIN_EMAIL, user=None, active_section="audit")
 
-    # 미로그인 상태에서 기능 접근 시도 시 안내 메시지 표시
+    if "unauth_view_mode" not in st.session_state:
+        st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
+
     login_notice = st.session_state.pop("login_required_notice", None)
     if login_notice:
         st.warning(login_notice)
 
-    # [1-1. 최우선 배치: 보안 로그인 / 신규 가입신청 / 아이디·비밀번호 찾기 센터]
-    st.markdown(
-        _clean_html(
-            f"""
-            <section id="nice-auth-section" style="background: linear-gradient(135deg, #FFFFFF 0%, #F0F6FF 100%); border: 2px solid #0066FF; border-radius: 22px; padding: 26px 30px 18px 30px; margin-bottom: 18px; box-shadow: 0 10px 28px rgba(0, 102, 255, 0.08);">
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 10px;">
-                    <div>
-                        <span style="display: inline-block; background: #0066FF; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px; margin-bottom: 6px;">
-                            🔒 STEP 01 · 회원 전용 보안 포털 (로그인 필수)
-                        </span>
-                        <h2 style="margin: 2px 0 0 0 !important; font-size: 25px !important; font-weight: 900 !important; color: #191F28 !important; letter-spacing: -0.02em;">
-                            먼저 로그인하신 후 [내 견적 올려서 진단받기] · [이미지 올려서 예상 견적받기]를 이용해 주세요
-                        </h2>
-                    </div>
-                    <span style="background: #E8F1FF; color: #0066FF; font-size: 12.5px; font-weight: 800; padding: 6px 14px; border-radius: 999px;">
-                        📩 승인·보안 메일 수신처: {ADMIN_EMAIL}
-                    </span>
+    # ==========================================================================
+    # [A] 메인 홈 첫 장 (오직 1.로그인 · 2.견적올리기 · 3.이미지로 견적받기 3가지만 노출!)
+    # ==========================================================================
+    if st.session_state["unauth_view_mode"] == "MAIN_3_ONLY":
+        st.markdown(
+            _clean_html(
+                """
+                <div style="max-width: 1100px; margin: 4px auto 20px auto; text-align: center;">
+                    <h1 style="margin: 0 0 8px 0 !important; font-size: clamp(26px, 3vw, 34px) !important; font-weight: 900 !important; color: #191F28 !important; letter-spacing: -0.025em;">
+                        CHEIL 지키미 · AI 견적감독관
+                    </h1>
+                    <p style="margin: 0 auto; font-size: 15.5px; color: #667085;">
+                        먼저 로그인하신 후 원하시는 메인 기능 탭을 클릭해 다음 페이지에서 기능을 이용해 주세요.
+                    </p>
                 </div>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px;">
-                    <div style="background: linear-gradient(145deg, #0066FF 0%, #0052CC 100%); color: #FFFFFF; border: 2px solid #0047B3; border-radius: 18px; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; gap: 14px; box-shadow: 0 10px 24px rgba(0, 102, 255, 0.22);">
-                        <div>
-                            <span style="display: inline-block; background: rgba(255,255,255,0.22); color: #FFFFFF; font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;">MAIN TAB 01 · 진블루</span>
-                            <div style="font-size: 17.5px; font-weight: 900; color: #FFFFFF; letter-spacing: -0.01em;">📤 메인 기능 1 · 내 견적 올려서 진단받기</div>
-                            <div style="font-size: 13px; color: rgba(255,255,255,0.9); margin-top: 4px;">로그인 즉시 PDF·XLSX·CSV 업로드 및 AI 적정성 진단 활성화</div>
-                        </div>
-                        <div style="width: 50px; height: 50px; border-radius: 14px; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); display: flex; align-items: center; justify-content: center; font-size: 26px; flex-shrink: 0;">
-                            📊
-                        </div>
-                    </div>
-                    <div style="background: #EFEAFF; border: 2px solid #C4B5FD; border-radius: 18px; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; gap: 14px; box-shadow: 0 10px 24px rgba(107, 33, 255, 0.10);">
-                        <div>
-                            <span style="display: inline-block; background: #6B21FF; color: #FFFFFF; font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;">MAIN TAB 02 · 연보라</span>
-                            <div style="font-size: 17.5px; font-weight: 900; color: #191F28; letter-spacing: -0.01em;">📷 메인 기능 2 · 이미지 올려서 예상 견적받기</div>
-                            <div style="font-size: 13px; color: #5B21B6; font-weight: 600; margin-top: 4px;">로그인 즉시 3D 투시도·현장 사진 업로드 및 비전 AI 견적 산출 활성화</div>
-                        </div>
-                        <div style="width: 50px; height: 50px; border-radius: 14px; background: #FFFFFF; border: 1px solid #DDD6FE; display: flex; align-items: center; justify-content: center; font-size: 26px; flex-shrink: 0; box-shadow: 0 4px 10px rgba(107, 33, 255, 0.12);">
-                            📷
-                        </div>
-                    </div>
-                </div>
-            </section>
-            """
-        ),
-        unsafe_allow_html=True,
-    )
+                """
+            ),
+            unsafe_allow_html=True,
+        )
 
-    tab_login, tab_signup, tab_recovery, tab_status = st.tabs([
-        "🔐 승인 회원 로그인",
-        "📝 신규 회원신청 · 가입신청",
-        "🔑 아이디 찾기 · 비밀번호 재설정",
-        "🔎 가입 승인 상태 조회",
-    ])
+        # 1) 상단 2대 핵심 기능 탭 카드 (진블루: 내 견적 올려서 진단받기 / 연보라: 이미지 올려서 예상 견적받기)
+        c_tab1, c_tab2 = st.columns(2, gap="large")
+        with c_tab1:
+            st.markdown(
+                _clean_html(
+                    """
+                    <div style="background: linear-gradient(145deg, #0066FF 0%, #0052CC 100%); color: #FFFFFF; border: 2.5px solid #0047B3; border-radius: 24px; padding: 28px 28px 22px 28px; min-height: 215px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 14px 32px rgba(0, 102, 255, 0.22); margin-bottom: 10px;">
+                        <div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                <span style="background: rgba(255,255,255,0.22); color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 5px 14px; border-radius: 999px;">메인 기능 1 · 진블루</span>
+                                <span style="font-size: 30px;">📤</span>
+                            </div>
+                            <div style="font-size: 24px; font-weight: 900; color: #FFFFFF; letter-spacing: -0.02em; margin-bottom: 8px;">내 견적 올려서 진단받기 &gt;</div>
+                            <div style="font-size: 14px; color: rgba(255,255,255,0.92); line-height: 1.55;">
+                                PDF · XLSX · CSV 견적서를 업로드하면 다음 페이지에서 AI 비용 분해, 공공단가 비교, 적정성 검토 보고서를 생성합니다.
+                            </div>
+                        </div>
+                        <div style="margin-top: 14px; font-size: 12.5px; font-weight: 800; color: #E0E7FF;">🔒 아래 로그인 후 클릭 시 다음 페이지로 이동 →</div>
+                    </div>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
+            if st.button("📤 내 견적 올려서 진단받기 (로그인 후 다음 페이지 이동)", use_container_width=True, key="unauth_btn_tab1"):
+                st.session_state["post_login_target_page"] = "AX_UPLOAD"
+                st.warning("🔒 아래 로그인 창에서 먼저 로그인하시면 [내 견적 올려서 진단받기] 페이지로 즉시 이동합니다.")
 
-    with tab_login:
-        col_l, col_r = st.columns([1.15, 0.85], gap="large")
-        with col_l:
-            st.markdown("#### **승인 정회원 / 관리자 보안 로그인**")
-            st.caption("관리자 이메일 승인이 완료된 회원만 정밀 감리 대시보드에 접속할 수 있습니다. 아이디 또는 비밀번호 분실 시 상단 [🔑 아이디 찾기 · 비밀번호 재설정] 탭을 이용해 주세요.")
-            with st.form("form_member_login", clear_on_submit=False):
+        with c_tab2:
+            st.markdown(
+                _clean_html(
+                    """
+                    <div style="background: #EFEAFF; border: 2.5px solid #C4B5FD; border-radius: 24px; padding: 28px 28px 22px 28px; min-height: 215px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 14px 32px rgba(107, 33, 255, 0.12); margin-bottom: 10px;">
+                        <div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                <span style="background: #6B21FF; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 5px 14px; border-radius: 999px;">메인 기능 2 · 연보라</span>
+                                <span style="font-size: 30px;">📷</span>
+                            </div>
+                            <div style="font-size: 24px; font-weight: 900; color: #191F28; letter-spacing: -0.02em; margin-bottom: 8px;">이미지 올려서 예상 견적받기 &gt;</div>
+                            <div style="font-size: 14px; color: #4C1D95; line-height: 1.55;">
+                                3D 투시도 · 현장 사진(PNG · JPG)을 업로드하면 다음 페이지에서 비전 AI가 44종 실물 정산 DB 기반 예상 견적서를 산출합니다.
+                            </div>
+                        </div>
+                        <div style="margin-top: 14px; font-size: 12.5px; font-weight: 800; color: #6B21FF;">🔒 아래 로그인 후 클릭 시 다음 페이지로 이동 →</div>
+                    </div>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
+            if st.button("📷 이미지 올려서 예상 견적받기 (로그인 후 다음 페이지 이동)", use_container_width=True, key="unauth_btn_tab2"):
+                st.session_state["post_login_target_page"] = "VISION_ESTIMATOR"
+                st.session_state["v_img_mode_trigger_upload"] = True
+                st.warning("🔒 아래 로그인 창에서 먼저 로그인하시면 [이미지 올려서 예상 견적받기] 페이지로 즉시 이동합니다.")
+
+        st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
+
+        # 2) 메인 기능 3: 깔끔한 단일 로그인 카드 (하단 가입신청/계정찾기는 다음 페이지로 분리)
+        _, login_center_col, _ = st.columns([0.35, 1.3, 0.35])
+        with login_center_col:
+            st.markdown(
+                _clean_html(
+                    """
+                    <div id="nice-auth-section" style="background: #FFFFFF; border: 2px solid #0066FF; border-radius: 22px; padding: 22px 26px 8px 26px; margin-bottom: 10px; box-shadow: 0 10px 28px rgba(0, 102, 255, 0.08);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            <span style="background: #E8F1FF; color: #0066FF; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px;">🔐 메인 기능 3 · 회원 로그인</span>
+                            <span style="font-size: 12px; color: #667085; font-weight: 600;">승인 회원 전용</span>
+                        </div>
+                        <div style="font-size: 20px; font-weight: 900; color: #191F28;">보안 로그인</div>
+                    </div>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
+            with st.form("form_member_login_minimal", clear_on_submit=False):
                 login_email = st.text_input(
                     "이메일 아이디 (Email ID)",
                     placeholder="예: name@cheil.com 또는 feelingsoo@naver.com",
@@ -395,36 +431,39 @@ def enforce_authentication_gate() -> bool:
                     type="password",
                     placeholder="비밀번호를 입력하세요",
                 )
-                submitted_login = st.form_submit_button("보안 로그인 및 감리 시작하기", type="primary", use_container_width=True)
+                submitted_login = st.form_submit_button("🔐 로그인하여 서비스 시작하기", type="primary", use_container_width=True)
 
             if submitted_login:
                 ok_auth, msg_auth, user_rec = authenticate_member(login_email, login_pw)
                 if ok_auth and user_rec:
                     st.session_state["authenticated_user"] = user_rec
+                    target_after = st.session_state.pop("post_login_target_page", "HOME")
+                    st.session_state["active_feature_page"] = target_after
                     st.success(msg_auth)
                     st.rerun()
                 else:
                     st.error(msg_auth)
 
-        with col_r:
-            st.markdown(
-                _clean_html(
-                    f"""
-                    <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 20px; padding: 26px 28px; box-shadow: 0 4px 16px rgba(25, 31, 40, 0.04);">
-                        <div style="display: inline-block; background: #333D4B; color: #FFFFFF; font-size: 11.5px; font-weight: 800; padding: 4px 11px; border-radius: 8px; margin-bottom: 12px;">
-                            보안을 확인해주세요!
-                        </div>
-                        <div style="font-size: 18px; font-weight: 800; color: #191F28; margin-bottom: 12px;">회원제 접근통제 및 계정 복구 안내</div>
-                        <ul style="font-size: 14.5px; color: #667085; line-height: 1.75; padding-left: 18px; margin: 0;">
-                            <li>본 서비스는 <strong style="color: #191F28;">대외비 실행예산 및 협력사 단가 보호</strong>를 위해 사전 승인된 회원만 이용할 수 있습니다.</li>
-                            <li>신규 이용자는 <strong style="color: #0066FF;">[📝 신규 회원신청 · 가입신청]</strong> 탭에서 정보를 입력해 주세요.</li>
-                            <li>아이디나 비밀번호를 잊으신 경우 <strong style="color: #0066FF;">[🔑 아이디 찾기 · 비밀번호 재설정]</strong> 탭에서 다중 본인 확인(성명·소속·연락처) 후 안전하게 찾거나 새 비밀번호로 재설정할 수 있습니다.</li>
-                        </ul>
-                    </div>
-                    """
-                ),
-                unsafe_allow_html=True,
-            )
+            if st.button("📝 회원가입 신청 · 🔑 아이디/비밀번호 찾기 (다음 페이지로 이동) →", use_container_width=True, key="btn_go_account_subpage"):
+                st.session_state["unauth_view_mode"] = "ACCOUNT_SUBPAGE"
+                st.rerun()
+
+        st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
+        render_mogam_footer(admin_email=ADMIN_EMAIL)
+        return False
+
+    # ==========================================================================
+    # [B] 다음 페이지: 회원가입 신청 · 아이디/비밀번호 찾기 · 승인 상태 조회 전용 서브 페이지
+    # ==========================================================================
+    if st.button("🏠 ← 메인 홈 첫 페이지(로그인 · 견적올리기 · 이미지로 견적받기)로 돌아가기", type="secondary", use_container_width=True, key="btn_back_to_main_3"):
+        st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
+        st.rerun()
+
+    tab_signup, tab_recovery, tab_status = st.tabs([
+        "📝 신규 회원신청 · 가입신청",
+        "🔑 아이디 찾기 · 비밀번호 재설정",
+        "🔎 가입 승인 상태 조회",
+    ])
 
     with tab_signup:
         st.markdown("#### **신규 회원신청 및 관리자 승인 요청서 제출**")

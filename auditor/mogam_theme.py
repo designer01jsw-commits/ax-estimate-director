@@ -966,8 +966,8 @@ def render_top_portal_header(
             </div>
             <nav class="nice-nav-menu" aria-label="3대 핵심 서비스 메뉴">
                 <span class="{c_home}" data-nav-btn="AI 견적감독관 홈">AI 견적감독관 홈</span>
-                <span class="{c_est}" data-nav-btn="내 견적 올려서 진단받기">견적올리기 (적정성 진단)</span>
-                <span class="{c_img}" data-nav-btn="이미지 올려서 예상 견적받기">이미지로 견적받기 (비전 AI)</span>
+                <span class="{c_est}" data-nav-btn="견적올리기">견적올리기 (적정성 진단)</span>
+                <span class="{c_img}" data-nav-btn="이미지로 견적받기">이미지로 견적받기 (비전 AI)</span>
             </nav>
             <div class="nice-menu-right">
                 {status_pill}
@@ -1001,6 +1001,25 @@ def render_top_portal_header(
                     if p_code == "VISION_ESTIMATOR":
                         st.session_state["v_img_mode_trigger_upload"] = True
                     navigate_to_feature(p_code, auto_load_mock=(p_code not in ("HOME", "AX_UPLOAD", "VISION_ESTIMATOR")))
+
+        sub_cols = st.columns(6)
+        sub_nav_defs = [
+            ("AX_BENCHMARK_MGR", "🏛️ 기준데이터 관리", "gnb_sub_bmk"),
+            ("AX_HISTORY", "🗂️ 프로젝트 분석이력", "gnb_sub_hist"),
+            ("AUDIT_WORKSPACE", "🎯 1:1 기준대조 감리", "gnb_sub_ws"),
+            ("AUDIT_ROI", "⏱️ AI 시간·비용 비교", "gnb_sub_roi"),
+            ("AUDIT_MEMORY", "🧠 과거실적 학습 DB", "gnb_sub_mem"),
+            ("AUDIT_STANDARDS", "📜 6대 공인단가 원문", "gnb_sub_std"),
+        ]
+        for s_idx, (s_code, s_lbl, s_key) in enumerate(sub_nav_defs):
+            with sub_cols[s_idx]:
+                if st.button(
+                    s_lbl,
+                    use_container_width=True,
+                    type="primary" if curr_page == s_code else "secondary",
+                    key=s_key,
+                ):
+                    navigate_to_feature(s_code, auto_load_mock=True)
 
 
 def render_hero_status_section(
