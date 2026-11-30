@@ -854,6 +854,85 @@ def get_mogam_global_css() -> str:
         .mc-chip-orange { background: #FFF7ED; color: #EA580C; }
         .mc-chip-violet { background: var(--brand-purple-soft); color: var(--brand-purple); }
         .mc-chip-gray { background: var(--bg-subtle); color: var(--text-secondary); }
+        /* 메인 홈 2대 핵심 카드(파랑/연보라) 수평·수직 완벽 정렬 및 동일 크기·높이 보장 */
+        .ax-main-equal-card {
+            height: 316px !important;
+            min-height: 316px !important;
+            max-height: 316px !important;
+            box-sizing: border-box !important;
+            border-radius: 26px !important;
+            padding: 32px 32px 26px 32px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            margin: 0 0 14px 0 !important;
+            cursor: pointer !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+        }
+        .ax-main-equal-card:hover {
+            transform: translateY(-2px) !important;
+        }
+        .ax-main-card-blue {
+            background: linear-gradient(145deg, #0066FF 0%, #0052CC 100%) !important;
+            border: 2.5px solid #0047B3 !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 18px 38px rgba(0, 102, 255, 0.24) !important;
+        }
+        .ax-main-card-blue .ax-card-title,
+        .ax-main-card-blue .ax-card-title *,
+        .ax-main-card-blue .ax-card-desc,
+        .ax-main-card-blue .ax-card-badge,
+        .ax-main-card-blue .ax-card-chip {
+            color: #FFFFFF !important;
+        }
+        .ax-main-card-lavender {
+            background: #EFEAFF !important;
+            border: 2.5px solid #C4B5FD !important;
+            color: #191F28 !important;
+            box-shadow: 0 18px 38px rgba(107, 33, 255, 0.14) !important;
+        }
+        /* 하부 각 탭 버튼 높이 52px 완벽 통일 및 파랑 탭 안 글자 흰색 강제 */
+        button[kind="primary"], .stButton > button[kind="primary"],
+        [data-testid="stFormSubmitButton"] > button {
+            color: #FFFFFF !important;
+        }
+        button[kind="primary"] p, button[kind="primary"] span,
+        .stButton > button[kind="primary"] p, .stButton > button[kind="primary"] span,
+        [data-testid="stFormSubmitButton"] > button p, [data-testid="stFormSubmitButton"] > button span {
+            color: #FFFFFF !important;
+        }
+        .st-key-authed_home_hero_btn_go_upload button,
+        .st-key-authed_home_hero_btn_go_vision button,
+        .st-key-home_hero_btn_go_upload button,
+        .st-key-home_hero_btn_go_vision button,
+        .st-key-unauth_btn_tab1 button,
+        .st-key-unauth_btn_tab2 button {
+            height: 54px !important;
+            min-height: 54px !important;
+            max-height: 54px !important;
+            border-radius: 16px !important;
+            font-size: 15px !important;
+            font-weight: 800 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            box-sizing: border-box !important;
+            margin: 0 !important;
+            background: #0066FF !important;
+            border: 1.5px solid #0052CC !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 8px 20px rgba(0, 102, 255, 0.22) !important;
+        }
+        .st-key-authed_home_hero_btn_go_upload button *,
+        .st-key-authed_home_hero_btn_go_vision button *,
+        .st-key-home_hero_btn_go_upload button *,
+        .st-key-home_hero_btn_go_vision button *,
+        .st-key-unauth_btn_tab1 button *,
+        .st-key-unauth_btn_tab2 button * {
+            color: #FFFFFF !important;
+            font-weight: 800 !important;
+        }
+
         /* 상단 네이티브 GNB 헤더 카드 및 3대 핵심 탭 스타일 */
         .st-key-nice_top_gnb_card {
             background: #FFFFFF !important;

@@ -173,10 +173,9 @@ def render_ax_workflow_guidance_banner(current_step: str, key_suffix: str = "top
 def render_main_home_upload_hero(key_prefix: str = "home_hero") -> None:
     """
     메인 홈페이지 첫 장 (미니멀 3대 핵심 기능 레이아웃):
-    첫 화면에는 복잡한 서브 탭들을 모두 제거하고 오직 아래 3가지 핵심 기능만 깔끔하게 보여줍니다.
-    1) 🔐 로그인 (현재 인증된 계정 상태 및 로그아웃)
-    2) 📤 견적올리기 — 내 견적 올려서 진단받기 (진블루 #0066FF 카드 -> 클릭 시 다음 페이지 AX_UPLOAD로 즉시 이동)
-    3) 📷 이미지로 견적받기 — 이미지 올려서 예상 견적받기 (연보라 #EFEAFF 카드 -> 클릭 시 다음 페이지 VISION_ESTIMATOR로 즉시 이동)
+    - 파랑색 박스(MAIN TAB 01)와 연보라색 박스(MAIN TAB 02)의 가로·세로 크기(316px)를 100% 동일하게 고정
+    - 파랑색 박스 내부의 모든 타이틀·설명 텍스트를 선명한 흰색(#FFFFFF)으로 표시
+    - 하단 각 실행 탭 버튼의 높이(54px)와 수평·수직 정렬을 완벽하게 일치시킴
     """
     curr_u = st.session_state.get("authenticated_user", {})
     u_name = curr_u.get("name", "승인 정회원")
@@ -186,56 +185,56 @@ def render_main_home_upload_hero(key_prefix: str = "home_hero") -> None:
     st.markdown(
         clean_html(
             f"""
-            <div style="max-width: 1080px; margin: 12px auto 26px auto; text-align: center;">
-                <div style="display: inline-flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1.5px solid #E5E7EB; padding: 8px 20px; border-radius: 999px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(25, 31, 40, 0.04);">
+            <div style="max-width: 1120px; margin: 8px auto 24px auto; text-align: center;">
+                <div style="display: inline-flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1.5px solid #E5E7EB; padding: 8px 20px; border-radius: 999px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(25, 31, 40, 0.04);">
                     <span style="background: #ECFDF5; color: #059669; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px;">🔐 1. 로그인 완료</span>
                     <span style="font-size: 13.5px; font-weight: 700; color: #191F28;">{u_name} ({u_dept})</span>
                     <span style="font-size: 12.5px; color: #667085;">{u_email}</span>
                 </div>
-                <h1 style="margin: 0 0 10px 0 !important; font-size: clamp(28px, 3.2vw, 38px) !important; font-weight: 900 !important; color: #191F28 !important; letter-spacing: -0.03em;">
+                <div style="margin: 0 0 8px 0; font-size: clamp(28px, 3vw, 36px); font-weight: 900; color: #191F28; letter-spacing: -0.03em; line-height: 1.25;">
                     어떤 견적 업무를 시작하시겠습니까?
-                </h1>
-                <p style="margin: 0 auto; max-width: 640px; font-size: 16px; color: #667085; line-height: 1.6;">
+                </div>
+                <div style="margin: 0 auto; max-width: 640px; font-size: 15.5px; color: #667085; line-height: 1.6;">
                     원하시는 기능 탭을 클릭하면 다음 페이지로 이동하여 즉시 AI 분석을 실행합니다.
-                </p>
+                </div>
             </div>
             """
         ),
         unsafe_allow_html=True,
     )
 
-    col_est, col_img = st.columns(2, gap="large")
+    col_est, col_img = st.columns(2, gap="large", vertical_alignment="top")
 
     # ==========================================================================
-    # [핵심 탭 1 · 진블루] 📤 견적올리기 (내 견적 올려서 진단받기) -> 클릭 시 다음 페이지(AX_UPLOAD)로 이동
+    # [핵심 탭 1 · 진블루] 📤 견적올리기 (내 견적 올려서 진단받기) -> 모든 내부 글자 흰색(#FFFFFF), 높이 316px 고정
     # ==========================================================================
     with col_est:
         st.markdown(
             clean_html(
                 """
-                <div data-nav-btn="내 견적 올려서 진단받기 시작" style="cursor: pointer; background: linear-gradient(145deg, #0066FF 0%, #0052CC 100%); color: #FFFFFF; border: 2.5px solid #0047B3; border-radius: 26px; padding: 36px 32px 30px 32px; min-height: 310px; display: flex; flex-direction: column; justify-content: space-between; margin-bottom: 14px; box-shadow: 0 18px 38px rgba(0, 102, 255, 0.24); transition: transform 0.2s ease;">
+                <div class="ax-main-equal-card ax-main-card-blue" data-nav-btn="견적올리기 — 내 견적 올려서 진단받기 시작">
                     <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
-                            <span style="background: rgba(255, 255, 255, 0.22); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.35); font-size: 13px; font-weight: 800; padding: 6px 16px; border-radius: 999px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; height: 54px; margin-bottom: 18px;">
+                            <span class="ax-card-badge" style="display: inline-flex; align-items: center; height: 34px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF !important; border: 1px solid rgba(255, 255, 255, 0.38); font-size: 13px; font-weight: 800; padding: 0 16px; border-radius: 999px;">
                                 MAIN TAB 01 · 견적올리기
                             </span>
-                            <div style="width: 56px; height: 56px; border-radius: 18px; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35); display: flex; align-items: center; justify-content: center; font-size: 30px;">
+                            <div style="width: 54px; height: 54px; border-radius: 16px; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35); display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0;">
                                 📤
                             </div>
                         </div>
-                        <h2 style="margin: 0 0 12px 0 !important; font-size: 28px !important; font-weight: 900 !important; color: #FFFFFF !important; letter-spacing: -0.02em; line-height: 1.25;">
-                            내 견적 올려서 진단받기 &gt;
-                        </h2>
-                        <p style="margin: 0 0 18px 0; font-size: 15px; color: rgba(255, 255, 255, 0.92); line-height: 1.65;">
-                            검토할 견적서(PDF · XLSX · XLS · CSV)를 올리면 AI가 세부 항목을 분해하고, 공공기관 단가와 비교하여 적정성 검토 보고서까지 자동으로 작성합니다.
-                        </p>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.22);">
-                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                            <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;">PDF · XLSX · CSV</span>
-                            <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;">공공단가 비교</span>
+                        <div class="ax-card-title" style="height: 36px; display: flex; align-items: center; margin: 0 0 12px 0; font-size: 27px; font-weight: 900; color: #FFFFFF !important; letter-spacing: -0.025em; line-height: 1.2;">
+                            <span style="color: #FFFFFF !important;">내 견적 올려서 진단받기 &gt;</span>
                         </div>
-                        <span style="background: #FFFFFF; color: #0066FF; padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
+                        <div class="ax-card-desc" style="height: 76px; margin: 0; font-size: 15px; color: #FFFFFF !important; opacity: 0.95; line-height: 1.62; overflow: hidden;">
+                            검토할 견적서(PDF · XLSX · XLS · CSV)를 올리면 AI가 세부 항목을 분해하고, 공공기관 단가와 비교하여 적정성 검토 보고서까지 자동으로 작성합니다.
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; height: 50px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.24); box-sizing: border-box;">
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <span class="ax-card-chip" style="display: inline-flex; align-items: center; height: 30px; background: rgba(255,255,255,0.22); color: #FFFFFF !important; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">PDF · XLSX · CSV</span>
+                            <span class="ax-card-chip" style="display: inline-flex; align-items: center; height: 30px; background: rgba(255,255,255,0.22); color: #FFFFFF !important; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">공공단가 비교</span>
+                        </div>
+                        <span class="ax-blue-cta-pill" style="display: inline-flex; align-items: center; height: 34px; background: #FFFFFF; color: #0066FF !important; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
                     </div>
                 </div>
                 """
@@ -246,35 +245,35 @@ def render_main_home_upload_hero(key_prefix: str = "home_hero") -> None:
             navigate_to_feature("AX_UPLOAD", auto_load_mock=False)
 
     # ==========================================================================
-    # [핵심 탭 2 · 연보라] 📷 이미지로 견적받기 (이미지 올려서 예상 견적받기) -> 클릭 시 다음 페이지(VISION_ESTIMATOR)로 이동
+    # [핵심 탭 2 · 연보라] 📷 이미지로 견적받기 (이미지 올려서 예상 견적받기) -> 높이 316px 동일 고정
     # ==========================================================================
     with col_img:
         st.markdown(
             clean_html(
                 """
-                <div data-nav-btn="이미지 올려서 예상 견적받기 시작" style="cursor: pointer; background: #EFEAFF; border: 2.5px solid #C4B5FD; border-radius: 26px; padding: 36px 32px 30px 32px; min-height: 310px; display: flex; flex-direction: column; justify-content: space-between; margin-bottom: 14px; box-shadow: 0 18px 38px rgba(107, 33, 255, 0.14); transition: transform 0.2s ease;">
+                <div class="ax-main-equal-card ax-main-card-lavender" data-nav-btn="이미지로 견적받기 — 이미지 올려서 예상 견적받기 시작">
                     <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
-                            <span style="background: #6B21FF; color: #FFFFFF; font-size: 13px; font-weight: 800; padding: 6px 16px; border-radius: 999px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; height: 54px; margin-bottom: 18px;">
+                            <span style="display: inline-flex; align-items: center; height: 34px; background: #6B21FF; color: #FFFFFF !important; font-size: 13px; font-weight: 800; padding: 0 16px; border-radius: 999px;">
                                 MAIN TAB 02 · 이미지로 견적받기
                             </span>
-                            <div style="width: 56px; height: 56px; border-radius: 18px; background: #FFFFFF; border: 1.5px solid #DDD6FE; display: flex; align-items: center; justify-content: center; font-size: 30px; box-shadow: 0 4px 12px rgba(107, 33, 255, 0.12);">
+                            <div style="width: 54px; height: 54px; border-radius: 16px; background: #FFFFFF; border: 1.5px solid #DDD6FE; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 4px 12px rgba(107, 33, 255, 0.12); flex-shrink: 0;">
                                 📷
                             </div>
                         </div>
-                        <h2 style="margin: 0 0 12px 0 !important; font-size: 28px !important; font-weight: 900 !important; color: #191F28 !important; letter-spacing: -0.02em; line-height: 1.25;">
-                            이미지 올려서 예상 견적받기 &gt;
-                        </h2>
-                        <p style="margin: 0 0 18px 0; font-size: 15px; color: #4C1D95; line-height: 1.65;">
-                            전시 부스 3D 투시도 · 현장 사진 · 키트 이미지를 올리면 비전 AI가 공간·자재 사양을 인식하여 44종 실물 정산 DB 및 공인 단가 기반 예상 견적서(.xlsx)를 산출합니다.
-                        </p>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 1px solid #DDD6FE;">
-                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                            <span style="background: #FFFFFF; color: #6B21FF; border: 1px solid #DDD6FE; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">PNG · JPG · WEBP</span>
-                            <span style="background: #FFFFFF; color: #6B21FF; border: 1px solid #DDD6FE; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">44종 실물 키트 DB</span>
+                        <div style="height: 36px; display: flex; align-items: center; margin: 0 0 12px 0; font-size: 27px; font-weight: 900; color: #191F28 !important; letter-spacing: -0.025em; line-height: 1.2;">
+                            <span style="color: #191F28 !important;">이미지 올려서 예상 견적받기 &gt;</span>
                         </div>
-                        <span style="background: #6B21FF; color: #FFFFFF; padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
+                        <div style="height: 76px; margin: 0; font-size: 15px; color: #4C1D95 !important; line-height: 1.62; overflow: hidden;">
+                            전시 부스 3D 투시도 · 현장 사진 · 키트 이미지를 올리면 비전 AI가 공간·자재 사양을 인식하여 44종 실물 정산 DB 및 공인 단가 기반 예상 견적서(.xlsx)를 산출합니다.
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; height: 50px; padding-top: 14px; border-top: 1px solid #DDD6FE; box-sizing: border-box;">
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <span style="display: inline-flex; align-items: center; height: 30px; background: #FFFFFF; color: #6B21FF !important; border: 1px solid #DDD6FE; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">PNG · JPG · WEBP</span>
+                            <span style="display: inline-flex; align-items: center; height: 30px; background: #FFFFFF; color: #6B21FF !important; border: 1px solid #DDD6FE; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">44종 실물 키트 DB</span>
+                        </div>
+                        <span style="display: inline-flex; align-items: center; height: 34px; background: #6B21FF; color: #FFFFFF !important; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
                     </div>
                 </div>
                 """

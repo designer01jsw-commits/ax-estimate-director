@@ -349,30 +349,42 @@ def enforce_authentication_gate() -> bool:
             unsafe_allow_html=True,
         )
 
-        # 1) 상단 2대 핵심 기능 탭 카드 (진블루: 내 견적 올려서 진단받기 / 연보라: 이미지 올려서 예상 견적받기)
-        c_tab1, c_tab2 = st.columns(2, gap="large")
+        # 1) 상단 2대 핵심 기능 탭 카드 (진블루 / 연보라 박스 크기 316px 완벽 통일 + 하부 탭 높이 54px 통일 + 파랑 카드 내 흰색 텍스트)
+        c_tab1, c_tab2 = st.columns(2, gap="large", vertical_alignment="top")
         with c_tab1:
             st.markdown(
                 _clean_html(
                     """
-                    <div style="background: linear-gradient(145deg, #0066FF 0%, #0052CC 100%); color: #FFFFFF; border: 2.5px solid #0047B3; border-radius: 24px; padding: 28px 28px 22px 28px; min-height: 215px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 14px 32px rgba(0, 102, 255, 0.22); margin-bottom: 10px;">
+                    <div class="ax-main-equal-card ax-main-card-blue" data-nav-btn="내 견적 올려서 진단받기 (로그인 후 다음 페이지 이동)">
                         <div>
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                                <span style="background: rgba(255,255,255,0.22); color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 5px 14px; border-radius: 999px;">메인 기능 1 · 진블루</span>
-                                <span style="font-size: 30px;">📤</span>
+                            <div style="display: flex; justify-content: space-between; align-items: center; height: 54px; margin-bottom: 18px;">
+                                <span class="ax-card-badge" style="display: inline-flex; align-items: center; height: 34px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF !important; border: 1px solid rgba(255, 255, 255, 0.38); font-size: 13px; font-weight: 800; padding: 0 16px; border-radius: 999px;">
+                                    MAIN TAB 01 · 견적올리기
+                                </span>
+                                <div style="width: 54px; height: 54px; border-radius: 16px; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35); display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0;">
+                                    📤
+                                </div>
                             </div>
-                            <div style="font-size: 24px; font-weight: 900; color: #FFFFFF; letter-spacing: -0.02em; margin-bottom: 8px;">내 견적 올려서 진단받기 &gt;</div>
-                            <div style="font-size: 14px; color: rgba(255,255,255,0.92); line-height: 1.55;">
-                                PDF · XLSX · CSV 견적서를 업로드하면 다음 페이지에서 AI 비용 분해, 공공단가 비교, 적정성 검토 보고서를 생성합니다.
+                            <div class="ax-card-title" style="height: 36px; display: flex; align-items: center; margin: 0 0 12px 0; font-size: 27px; font-weight: 900; color: #FFFFFF !important; letter-spacing: -0.025em; line-height: 1.2;">
+                                <span style="color: #FFFFFF !important;">내 견적 올려서 진단받기 &gt;</span>
+                            </div>
+                            <div class="ax-card-desc" style="height: 76px; margin: 0; font-size: 15px; color: #FFFFFF !important; opacity: 0.95; line-height: 1.62; overflow: hidden;">
+                                검토할 견적서(PDF · XLSX · XLS · CSV)를 올리면 AI가 세부 항목을 분해하고, 공공기관 단가와 비교하여 적정성 검토 보고서까지 자동으로 작성합니다.
                             </div>
                         </div>
-                        <div style="margin-top: 14px; font-size: 12.5px; font-weight: 800; color: #E0E7FF;">🔒 아래 로그인 후 클릭 시 다음 페이지로 이동 →</div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; height: 50px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.24); box-sizing: border-box;">
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <span class="ax-card-chip" style="display: inline-flex; align-items: center; height: 30px; background: rgba(255,255,255,0.22); color: #FFFFFF !important; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">PDF · XLSX · CSV</span>
+                                <span class="ax-card-chip" style="display: inline-flex; align-items: center; height: 30px; background: rgba(255,255,255,0.22); color: #FFFFFF !important; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">공공단가 비교</span>
+                            </div>
+                            <span class="ax-blue-cta-pill" style="display: inline-flex; align-items: center; height: 34px; background: #FFFFFF; color: #0066FF !important; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
+                        </div>
                     </div>
                     """
                 ),
                 unsafe_allow_html=True,
             )
-            if st.button("📤 내 견적 올려서 진단받기 (로그인 후 다음 페이지 이동)", use_container_width=True, key="unauth_btn_tab1"):
+            if st.button("📤 견적올리기 — 내 견적 올려서 진단받기 시작 →", type="primary", use_container_width=True, key="unauth_btn_tab1"):
                 st.session_state["post_login_target_page"] = "AX_UPLOAD"
                 st.warning("🔒 아래 로그인 창에서 먼저 로그인하시면 [내 견적 올려서 진단받기] 페이지로 즉시 이동합니다.")
 
@@ -380,29 +392,41 @@ def enforce_authentication_gate() -> bool:
             st.markdown(
                 _clean_html(
                     """
-                    <div style="background: #EFEAFF; border: 2.5px solid #C4B5FD; border-radius: 24px; padding: 28px 28px 22px 28px; min-height: 215px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 14px 32px rgba(107, 33, 255, 0.12); margin-bottom: 10px;">
+                    <div class="ax-main-equal-card ax-main-card-lavender" data-nav-btn="이미지 올려서 예상 견적받기 (로그인 후 다음 페이지 이동)">
                         <div>
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                                <span style="background: #6B21FF; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 5px 14px; border-radius: 999px;">메인 기능 2 · 연보라</span>
-                                <span style="font-size: 30px;">📷</span>
+                            <div style="display: flex; justify-content: space-between; align-items: center; height: 54px; margin-bottom: 18px;">
+                                <span style="display: inline-flex; align-items: center; height: 34px; background: #6B21FF; color: #FFFFFF !important; font-size: 13px; font-weight: 800; padding: 0 16px; border-radius: 999px;">
+                                    MAIN TAB 02 · 이미지로 견적받기
+                                </span>
+                                <div style="width: 54px; height: 54px; border-radius: 16px; background: #FFFFFF; border: 1.5px solid #DDD6FE; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 4px 12px rgba(107, 33, 255, 0.12); flex-shrink: 0;">
+                                    📷
+                                </div>
                             </div>
-                            <div style="font-size: 24px; font-weight: 900; color: #191F28; letter-spacing: -0.02em; margin-bottom: 8px;">이미지 올려서 예상 견적받기 &gt;</div>
-                            <div style="font-size: 14px; color: #4C1D95; line-height: 1.55;">
-                                3D 투시도 · 현장 사진(PNG · JPG)을 업로드하면 다음 페이지에서 비전 AI가 44종 실물 정산 DB 기반 예상 견적서를 산출합니다.
+                            <div style="height: 36px; display: flex; align-items: center; margin: 0 0 12px 0; font-size: 27px; font-weight: 900; color: #191F28 !important; letter-spacing: -0.025em; line-height: 1.2;">
+                                <span style="color: #191F28 !important;">이미지 올려서 예상 견적받기 &gt;</span>
+                            </div>
+                            <div style="height: 76px; margin: 0; font-size: 15px; color: #4C1D95 !important; line-height: 1.62; overflow: hidden;">
+                                전시 부스 3D 투시도 · 현장 사진 · 키트 이미지를 올리면 비전 AI가 공간·자재 사양을 인식하여 44종 실물 정산 DB 및 공인 단가 기반 예상 견적서(.xlsx)를 산출합니다.
                             </div>
                         </div>
-                        <div style="margin-top: 14px; font-size: 12.5px; font-weight: 800; color: #6B21FF;">🔒 아래 로그인 후 클릭 시 다음 페이지로 이동 →</div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; height: 50px; padding-top: 14px; border-top: 1px solid #DDD6FE; box-sizing: border-box;">
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <span style="display: inline-flex; align-items: center; height: 30px; background: #FFFFFF; color: #6B21FF !important; border: 1px solid #DDD6FE; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">PNG · JPG · WEBP</span>
+                                <span style="display: inline-flex; align-items: center; height: 30px; background: #FFFFFF; color: #6B21FF !important; border: 1px solid #DDD6FE; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">44종 실물 키트 DB</span>
+                            </div>
+                            <span style="display: inline-flex; align-items: center; height: 34px; background: #6B21FF; color: #FFFFFF !important; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 900;">다음 페이지로 이동 →</span>
+                        </div>
                     </div>
                     """
                 ),
                 unsafe_allow_html=True,
             )
-            if st.button("📷 이미지 올려서 예상 견적받기 (로그인 후 다음 페이지 이동)", use_container_width=True, key="unauth_btn_tab2"):
+            if st.button("📷 이미지로 견적받기 — 이미지 올려서 예상 견적받기 시작 →", type="primary", use_container_width=True, key="unauth_btn_tab2"):
                 st.session_state["post_login_target_page"] = "VISION_ESTIMATOR"
                 st.session_state["v_img_mode_trigger_upload"] = True
                 st.warning("🔒 아래 로그인 창에서 먼저 로그인하시면 [이미지 올려서 예상 견적받기] 페이지로 즉시 이동합니다.")
 
-        st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
 
         # 2) 메인 기능 3: 깔끔한 단일 로그인 카드 (하단 가입신청/계정찾기는 다음 페이지로 분리)
         _, login_center_col, _ = st.columns([0.35, 1.3, 0.35])
