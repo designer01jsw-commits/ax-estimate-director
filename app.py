@@ -201,7 +201,22 @@ def main():
         render_mogam_footer()
         return
 
-    # AX Agent 2.0 8대 메인 메뉴 및 전용 독립 기능 페이지 라우팅
+    # AX Agent 2.0 메인 기능 페이지 라우팅 (사이드바 숨김으로 심플하고 집중된 1200px 화면 제공)
+    if active_page in ("AX_UPLOAD", "VISION_ESTIMATOR", "VISION_LIBRARY"):
+        st.markdown(
+            clean_html(
+                """
+                <style>
+                    [data-testid="stSidebar"],
+                    [data-testid="collapsedControl"],
+                    [data-testid="stSidebarCollapseButton"] {
+                        display: none !important;
+                    }
+                </style>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
     if active_page == "AX_UPLOAD":
         render_ax_upload_page()
         render_mogam_footer()

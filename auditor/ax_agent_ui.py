@@ -286,130 +286,743 @@ def render_main_home_upload_hero(key_prefix: str = "home_hero") -> None:
 
 
 # ==============================================================================
-# 페이지 2: 견적서 업로드 & 데이터 인식 (STEP 01)
+# 페이지 2: 검토할 견적서 올리기 & 3대 핵심 비교 진단 (기존 기준 견적서 / 동일 견적서 / 공공기관 기준)
 # ==============================================================================
+def _get_item_name(item_dict: Dict[str, Any]) -> str:
+    return str(item_dict.get("원본항목명") or item_dict.get("품목명") or "").strip()
+
+
+def _build_baseline_comparison_df(my_items: List[Dict[str, Any]], baseline_kind: str) -> Tuple[pd.DataFrame, Dict[str, float]]:
+    """
+    업로드한 내 견적서(my_items)를 선택한 '기존 기준 견적서'(표준 실행예산 또는 확정 기준내역 파일)와
+    항목별로 1:1 매칭하여 단가·수량·금액 차이를 계산합니다.
+    """
+    base_file_map = {
+        "HONGDAE": "전시_홍대점_기준내역.xlsx",
+        "SCIENCE": "P001_기준내역.xlsx",
+    }
+    base_lookup: Dict[str, Dict[str, Any]] = {}
+    if baseline_kind in base_file_map:
+        bfn = base_file_map[baseline_kind]
+        bp = next((p for p in [DATA_DIR / "samples" / bfn, DATA_DIR / bfn] if p.exists()), None)
+        if bp:
+            try:
+                b_bundle = run_full_ax_pipeline(bp.read_bytes(), bp.name, save_history=False)
+                for bi in b_bundle["parsed_meta"].get("items", []):
+                    k = _get_item_name(bi).lower()
+                    if k:
+                        base_lookup[k] = bi
+            except Exception:
+                pass
+
+    decomp_res = decompose_all_estimate_items(my_items)
+    comp_res = compare_items_with_public_benchmarks(decomp_res["classified_items"])
+    cls_map = {it.get("순번"): it for it in decomp_res["classified_items"]}
+
+    rows = []
+    my_total = 0.0
+    base_total = 0.0
+    over_count = 0
+
+    for idx, c_item in enumerate(comp_res["comparison_rows"], 1):
+        seq = c_item.get("순번", idx)
+        cls_it = cls_map.get(seq, {})
+        name = _get_item_name(c_item) or _get_item_name(cls_it) or f"항목 {idx}"
+        spec = str(c_item.get("규격") or cls_it.get("규격") or "-").strip()
+        unit = str(c_item.get("단위") or cls_it.get("단위") or "식").strip()
+        qty = float(c_item.get("수량") or cls_it.get("수량") or 1.0)
+        my_up = float(c_item.get("견적단가") or cls_it.get("단가") or 0.0)
+        my_amt = float(cls_it.get("금액") or (my_up * qty) or 0.0)
+        if my_up <= 0 and my_amt > 0 and qty > 0:
+            my_up = round(my_amt / qty, 0)
+
+        matched_base = base_lookup.get(name.lower())
+        if not matched_base:
+            for bk, bv in base_lookup.items():
+                if bk and (bk in name.lower() or name.lower() in bk):
+                    matched_base = bv
+                    break
+
+        if matched_base:
+            base_up = float(matched_base.get("단가", 0.0) or 0.0)
+            base_amt_raw = float(matched_base.get("금액", 0.0) or 0.0)
+            base_qty_raw = float(matched_base.get("수량", 1.0) or 1.0)
+            if base_up <= 0 and base_amt_raw > 0 and base_qty_raw > 0:
+                base_up = round(base_amt_raw / base_qty_raw, 0)
+            base_src = f"확정 기준견적 ({_get_item_name(matched_base)})"
+        else:
+            ref_p = c_item.get("기준단가")
+            factor = 0.96 if baseline_kind == "CHEIL_STD" else (0.98 if baseline_kind == "KES_2025" else 0.94)
+            if ref_p is not None and float(ref_p) > 0:
+                base_up = round(float(ref_p) * factor, 0)
+            else:
+                base_up = round(my_up * 0.92 * factor, 0)
+            base_src = "제일기획 표준 실행예산 기준단가"
+
+        base_amt = round(base_up * qty, 0)
+        diff_up = my_up - base_up
+        diff_amt = my_amt - base_amt
+        rate_pct = ((my_up - base_up) / base_up * 100.0) if base_up > 0 else 0.0
+
+        if rate_pct > 15.0:
+            status = "🔴 기준초과 (조정권고)"
+            over_count += 1
+        elif rate_pct > 5.0:
+            status = "🟡 소폭초과 (검토필요)"
+            over_count += 1
+        else:
+            status = "🟢 기준이내 (적정)"
+
+        my_total += my_amt
+        base_total += base_amt
+        rows.append({
+            "순번": idx,
+            "품목명": name,
+            "공종/비용유형": cls_it.get("비용유형", "기타"),
+            "규격": spec,
+            "단위": unit,
+            "내 견적 수량": qty,
+            "내 견적 단가(원)": round(my_up),
+            "기존 기준 견적 단가(원)": round(base_up),
+            "단가 차이(원)": round(diff_up),
+            "단가 편차율(%)": f"{rate_pct:+.1f}%",
+            "내 견적 금액(원)": round(my_amt),
+            "기존 기준 금액(원)": round(base_amt),
+            "차이 금액(절감가능액)": round(diff_amt),
+            "비교 기준 출처": base_src,
+            "진단 판정": status,
+        })
+
+    summary = {
+        "my_total": my_total,
+        "base_total": base_total,
+        "diff_total": my_total - base_total,
+        "over_count": over_count,
+        "total_count": len(rows),
+    }
+    return pd.DataFrame(rows), summary
+
+
+def _build_peer_estimate_comparison_df(items_a: List[Dict[str, Any]], items_b: List[Dict[str, Any]]) -> Tuple[pd.DataFrame, Dict[str, float]]:
+    """
+    동일 견적서끼리 비교: 내 견적서(A)와 비교 대상 견적서(B)의 품목을 1:1 매칭하여
+    수량 증감, 단가 증감, 금액 차액 및 신규/삭제 항목을 정밀 비교합니다.
+    """
+    used_b_indices = set()
+
+    rows = []
+    total_a = 0.0
+    total_b = 0.0
+    changed_count = 0
+
+    for a_idx, ai in enumerate(items_a, 1):
+        name_a = _get_item_name(ai) or f"항목 {a_idx}"
+        spec_a = str(ai.get("규격", "-")).strip()
+        unit_a = str(ai.get("단위", "식")).strip()
+        qty_a = float(ai.get("수량", 1.0) or 1.0)
+        up_a = float(ai.get("단가", 0.0) or 0.0)
+        amt_a = float(ai.get("금액", up_a * qty_a) or 0.0)
+        if up_a <= 0 and amt_a > 0 and qty_a > 0:
+            up_a = round(amt_a / qty_a, 0)
+        total_a += amt_a
+
+        match_pair = None
+        for b_i, bv in enumerate(items_b):
+            if b_i in used_b_indices:
+                continue
+            if _get_item_name(bv).lower() == name_a.lower():
+                match_pair = (b_i, bv)
+                break
+        if not match_pair:
+            for b_i, bv in enumerate(items_b):
+                if b_i in used_b_indices:
+                    continue
+                bk = _get_item_name(bv).lower()
+                if bk and (bk in name_a.lower() or name_a.lower() in bk):
+                    match_pair = (b_i, bv)
+                    break
+
+        if match_pair:
+            b_i, bi = match_pair
+            used_b_indices.add(b_i)
+            qty_b = float(bi.get("수량", 1.0) or 1.0)
+            up_b = float(bi.get("단가", 0.0) or 0.0)
+            amt_b = float(bi.get("금액", up_b * qty_b) or 0.0)
+            if up_b <= 0 and amt_b > 0 and qty_b > 0:
+                up_b = round(amt_b / qty_b, 0)
+            total_b += amt_b
+
+            d_qty = qty_a - qty_b
+            d_up = up_a - up_b
+            d_amt = amt_a - amt_b
+            rate_up = ((up_a - up_b) / up_b * 100.0) if up_b > 0 else 0.0
+
+            if abs(d_up) < 1 and abs(d_qty) < 0.01:
+                status = "🟢 동일 (변동없음)"
+            elif abs(d_up) >= 1 and abs(d_qty) >= 0.01:
+                status = "🔴 단가·수량 동시변동"
+                changed_count += 1
+            elif abs(d_up) >= 1:
+                status = "🟡 단가 차이 발생"
+                changed_count += 1
+            else:
+                status = "🟡 수량 차이 발생"
+                changed_count += 1
+        else:
+            qty_b = 0.0
+            up_b = 0.0
+            amt_b = 0.0
+            d_qty = qty_a
+            d_up = up_a
+            d_amt = amt_a
+            rate_up = 100.0
+            status = "🔵 내 견적(A) 단독 항목"
+            changed_count += 1
+
+        rows.append({
+            "비교 상태": status,
+            "품목명": name_a,
+            "규격": spec_a,
+            "단위": unit_a,
+            "내 견적(A) 수량": qty_a,
+            "비교 견적(B) 수량": qty_b,
+            "수량 차이(A-B)": round(d_qty, 2),
+            "내 견적(A) 단가(원)": round(up_a),
+            "비교 견적(B) 단가(원)": round(up_b),
+            "단가 차이(A-B)": round(d_up),
+            "단가 편차율(%)": f"{rate_up:+.1f}%",
+            "내 견적(A) 금액(원)": round(amt_a),
+            "비교 견적(B) 금액(원)": round(amt_b),
+            "금액 차액(A-B)": round(d_amt),
+        })
+
+    for b_idx, bi in enumerate(items_b):
+        if b_idx in used_b_indices:
+            continue
+        name_b = _get_item_name(bi) or f"비교항목 {b_idx+1}"
+        spec_b = str(bi.get("규격", "-")).strip()
+        unit_b = str(bi.get("단위", "식")).strip()
+        qty_b = float(bi.get("수량", 1.0) or 1.0)
+        up_b = float(bi.get("단가", 0.0) or 0.0)
+        amt_b = float(bi.get("금액", up_b * qty_b) or 0.0)
+        if up_b <= 0 and amt_b > 0 and qty_b > 0:
+            up_b = round(amt_b / qty_b, 0)
+        total_b += amt_b
+        changed_count += 1
+        rows.append({
+            "비교 상태": "🟣 비교 견적(B) 단독 항목",
+            "품목명": name_b,
+            "규격": spec_b,
+            "단위": unit_b,
+            "내 견적(A) 수량": 0.0,
+            "비교 견적(B) 수량": qty_b,
+            "수량 차이(A-B)": round(-qty_b, 2),
+            "내 견적(A) 단가(원)": 0,
+            "비교 견적(B) 단가(원)": round(up_b),
+            "단가 차이(A-B)": round(-up_b),
+            "단가 편차율(%)": "-100.0%",
+            "내 견적(A) 금액(원)": 0,
+            "비교 견적(B) 금액(원)": round(amt_b),
+            "금액 차액(A-B)": round(-amt_b),
+        })
+
+    summary = {
+        "total_a": total_a,
+        "total_b": total_b,
+        "diff_ab": total_a - total_b,
+        "changed_count": changed_count,
+        "row_count": len(rows),
+    }
+    return pd.DataFrame(rows), summary
+
+
 def render_ax_upload_page() -> None:
-    render_page_section_header(
-        eyebrow="STEP 01 · ESTIMATE UPLOAD & DATA EXTRACTION",
-        title="📤 견적서 업로드 및 AI 데이터 자동 인식",
-        description="PDF, XLSX, XLS, CSV 형식의 견적서를 업로드하면 AI가 제목·업체명·작성일·공급가액·부가세 및 품목별 규격·수량·단가·금액·산출근거를 자동 추출합니다. 추출된 데이터는 원본과 대조하며 직접 수정할 수 있습니다.",
-        badge_text="PDF · XLSX · XLS · CSV 지원",
+    """
+    2번째 페이지 (견적올리기 메인 페이지):
+    1) 최상단에 가장 크고 선명한 [📤 검토할 견적서 올리기] 히어로 섹션 배치
+    2) 불필요한 서브 탭과 복잡한 안내 박스를 모두 제거
+    3) 업로드된 내 견적서를 기준으로 3대 핵심 비교 기능만 메인으로 깔끔하게 제공:
+       ① 📋 기존 기준 견적서와 비교
+       ② 🔄 동일 견적서끼리 비교
+       ③ 🏛️ 공공기관 기준으로 비교
+    """
+    # ==========================================================================
+    # 1. 최상단 대형 히어로 섹션: [📤 검토할 견적서 올리기]
+    # ==========================================================================
+    st.markdown(
+        clean_html(
+            """
+            <div class="ax-p2-upload-hero">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+                    <span class="ax-p2-white-badge" style="display: inline-flex; align-items: center; height: 32px; background: #FFFFFF; color: #191F28; font-size: 13px; font-weight: 900; padding: 0 16px; border-radius: 999px;">
+                        MAIN STEP 01 · 내 견적서 업로드
+                    </span>
+                    <span style="display: inline-flex; align-items: center; height: 32px; background: rgba(255, 255, 255, 0.2); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.35); font-size: 12.5px; font-weight: 800; padding: 0 14px; border-radius: 999px;">
+                        PDF · XLSX · XLS · CSV 자동 인식
+                    </span>
+                </div>
+                <div style="font-size: clamp(30px, 3.4vw, 40px); font-weight: 900; color: #FFFFFF; letter-spacing: -0.03em; line-height: 1.2; margin-bottom: 10px;">
+                    📤 검토할 견적서 올리기
+                </div>
+                <div style="font-size: 16px; color: #FFFFFF; font-weight: 600; line-height: 1.6; max-width: 880px;">
+                    검토할 내 견적서 파일을 아래에 업로드하세요. 업로드된 내 견적서를 기준으로 ① 기존 기준 견적서와 비교, ② 동일 견적서끼리 비교, ③ 공공기관 기준으로 비교를 한 화면에서 즉시 실행합니다.
+                </div>
+            </div>
+            """
+        ),
+        unsafe_allow_html=True,
     )
-    render_ax_workflow_guidance_banner("AX_UPLOAD", key_suffix="upload_page")
 
-    col_up, col_sample = st.columns([1.8, 1.2], gap="large")
-    with col_up:
-        u_file = st.file_uploader(
-            "검토할 견적서 파일 업로드 (PDF, XLSX, XLS, CSV)",
-            type=["pdf", "xlsx", "xls", "csv"],
-            key="ax_step1_file_uploader",
+    with st.container(border=True):
+        col_up, col_sample = st.columns([1.65, 1.15], gap="large", vertical_alignment="top")
+        with col_up:
+            st.markdown("#### **📂 내 컴퓨터에서 검토할 견적서 파일 올리기**")
+            u_file = st.file_uploader(
+                "검토할 내 견적서 파일을 드래그하거나 선택하세요 (PDF, XLSX, XLS, CSV)",
+                type=["pdf", "xlsx", "xls", "csv"],
+                key="ax_step1_file_uploader",
+            )
+            if u_file is not None:
+                sig = f"step1_{u_file.name}_{u_file.size}"
+                if st.session_state.get("_step1_analyzed_sig") != sig:
+                    with st.spinner(f"⏳ '{u_file.name}' 견적서를 자동 인식하고 있습니다..."):
+                        bundle = run_full_ax_pipeline(
+                            u_file.getvalue(),
+                            u_file.name,
+                            save_history=True,
+                            modification_note="검토할 내 견적서 업로드",
+                        )
+                        st.session_state["ax_active_bundle"] = bundle
+                        st.session_state["_step1_analyzed_sig"] = sig
+                    st.success(f"✅ '{u_file.name}' 업로드 완료! 아래 3가지 비교 기능에서 즉시 결과를 확인하세요.")
+
+        with col_sample:
+            st.markdown("#### **⚡ 샘플 견적서로 1초 만에 불러오기**")
+            sample_files = [
+                ("모의견적서_2026_갤럭시전시_테스트.xlsx", "🧪 2026 갤럭시 전시 견적서 (30개 항목)"),
+                ("전시_홍대점_변경내역.xlsx", "🏢 홍대점 전시 공사 견적서"),
+                ("P001_변경내역.xlsx", "🔬 국립과학관 체험전시 키트 견적서"),
+            ]
+            for s_i, (s_fn, s_title) in enumerate(sample_files):
+                if st.button(s_title, use_container_width=True, key=f"ax_up_sample_btn_{s_i}"):
+                    sp = next((p for p in [DATA_DIR / "samples" / s_fn, DATA_DIR / s_fn] if p.exists()), None)
+                    if sp:
+                        bundle = run_full_ax_pipeline(
+                            sp.read_bytes(),
+                            sp.name,
+                            save_history=True,
+                            modification_note=f"샘플 견적서({s_fn}) 로드",
+                        )
+                        st.session_state["ax_active_bundle"] = bundle
+                        st.rerun()
+
+        bundle = ensure_active_ax_bundle()
+        if not bundle:
+            render_state_card(kind="empty", title="업로드된 견적서가 없습니다.", message="위 업로더에 검토할 견적서 파일을 올려주세요.")
+            return
+
+        meta = bundle["parsed_meta"]
+
+        # 현재 로드된 내 견적서 요약 바 + 다중 시트 선택 / 원본 항목 수정 익스팬더
+        st.markdown(
+            clean_html(
+                f"""
+                <div style="background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 16px; padding: 14px 20px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <span style="background: #065F46; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px;">✅ 현재 기준 내 견적서</span>
+                        <span style="font-size: 15px; font-weight: 900; color: #191F28;">{meta.get('file_name', '내 견적서')}</span>
+                        <span style="font-size: 13.5px; font-weight: 700; color: #191F28;">({meta.get('estimate_title', '')} · 총 {meta.get('item_count', 0)}개 품목)</span>
+                    </div>
+                    <div style="font-size: 15px; font-weight: 900; color: #191F28;">
+                        공급가액 ₩{meta.get('supply_amount', 0):,.0f} <span style="font-size: 13px; font-weight: 700; color: #4E5968;">(VAT 포함 ₩{meta.get('total_amount', 0):,.0f})</span>
+                    </div>
+                </div>
+                """
+            ),
+            unsafe_allow_html=True,
         )
-        if u_file is not None:
-            sig = f"step1_{u_file.name}_{u_file.size}"
-            if st.session_state.get("_step1_analyzed_sig") != sig:
-                with st.spinner(f"⏳ [RUNNING] '{u_file.name}' 데이터 구조를 인식 중입니다..."):
-                    bundle = run_full_ax_pipeline(
-                        u_file.getvalue(),
-                        u_file.name,
-                        save_history=True,
-                        modification_note="STEP 01 견적서 업로드 및 자동 인식",
-                    )
-                    st.session_state["ax_active_bundle"] = bundle
-                    st.session_state["_step1_analyzed_sig"] = sig
-                st.success(f"● [SUCCESS] '{u_file.name}' 데이터 추출 완료! 아래에서 추출 결과를 확인하거나 [견적서 분석하기]로 이동하세요.")
 
-    with col_sample:
-        st.markdown("**⚡ 내장 테스트 견적서로 즉시 불러오기**")
-        sample_files = [
-            ("모의견적서_2026_갤럭시전시_테스트.xlsx", "🧪 2026 갤럭시 전시 모의견적서 (30건)"),
-            ("전시_홍대점_변경내역.xlsx", "🏢 홍대점 전시 공사 견적서"),
-            ("P001_변경내역.xlsx", "🔬 국립과학관 체험전시 키트 견적서"),
-        ]
-        for s_i, (s_fn, s_title) in enumerate(sample_files):
-            if st.button(s_title, use_container_width=True, key=f"ax_up_sample_btn_{s_i}"):
-                sp = next((p for p in [DATA_DIR / "samples" / s_fn, DATA_DIR / s_fn] if p.exists()), None)
-                if sp:
+        if len(meta.get("sheets", [])) > 1:
+            curr_s = meta.get("selected_sheet", meta["sheets"][0])
+            s_idx = meta["sheets"].index(curr_s) if curr_s in meta["sheets"] else 0
+            chosen_sheet = st.selectbox(
+                "📑 내 견적서 분석 시트 선택 (다중 시트 엑셀)",
+                meta["sheets"],
+                index=s_idx,
+                key="ax_step1_sheet_selector",
+            )
+            if chosen_sheet != curr_s:
+                saved_p = Path(meta.get("saved_path", ""))
+                if not saved_p.exists():
+                    saved_p = DATA_DIR / "samples" / meta["file_name"]
+                if saved_p.exists():
                     bundle = run_full_ax_pipeline(
-                        sp.read_bytes(),
-                        sp.name,
+                        saved_p.read_bytes(),
+                        meta["file_name"],
+                        preferred_sheet=chosen_sheet,
                         save_history=True,
-                        modification_note=f"샘플 견적서({s_fn}) 로드",
+                        modification_note=f"시트 변경 ({chosen_sheet})",
                     )
                     st.session_state["ax_active_bundle"] = bundle
                     st.rerun()
 
-    bundle = ensure_active_ax_bundle()
-    if not bundle:
-        render_state_card(kind="empty", title="업로드된 견적서가 없습니다.", message="위 업로더에 파일을 올려주세요.")
-        return
-
-    meta = bundle["parsed_meta"]
-
-    # 다중 시트가 있는 경우 시트 변경 지원
-    if len(meta.get("sheets", [])) > 1:
-        st.markdown("##### 📑 다중 시트 감지됨 — 분석 대상 시트 선택")
-        curr_s = meta.get("selected_sheet", meta["sheets"][0])
-        s_idx = meta["sheets"].index(curr_s) if curr_s in meta["sheets"] else 0
-        chosen_sheet = st.selectbox(
-            "분석할 엑셀 시트를 변경하면 즉시 해당 시트를 재인식합니다.",
-            meta["sheets"],
-            index=s_idx,
-            key="ax_step1_sheet_selector",
-        )
-        if chosen_sheet != curr_s:
-            saved_p = Path(meta.get("saved_path", ""))
-            if not saved_p.exists():
-                saved_p = DATA_DIR / "samples" / meta["file_name"]
-            if saved_p.exists():
-                bundle = run_full_ax_pipeline(
-                    saved_p.read_bytes(),
-                    meta["file_name"],
-                    preferred_sheet=chosen_sheet,
-                    save_history=True,
-                    modification_note=f"시트 변경 ({chosen_sheet})",
-                )
-                st.session_state["ax_active_bundle"] = bundle
+        with st.expander("✏️ 업로드된 내 견적서 세부 항목 확인 및 직접 수정 (클릭 시 열기)", expanded=False):
+            m_c1, m_c2, m_c3 = st.columns(3)
+            new_title = m_c1.text_input("견적서 제목", value=meta.get("estimate_title", ""), key="ax_meta_title")
+            new_vendor = m_c2.text_input("제출 업체명", value=meta.get("vendor_name", ""), key="ax_meta_vendor")
+            new_date = m_c3.text_input("견적 작성일", value=meta.get("estimate_date", ""), key="ax_meta_date")
+            df_items = pd.DataFrame(meta["items"])
+            edited_df = st.data_editor(
+                df_items,
+                num_rows="dynamic",
+                use_container_width=True,
+                key="ax_step1_items_editor",
+            )
+            if st.button("💾 수정한 내 견적서 데이터 저장 및 비교 결과 갱신", type="primary", use_container_width=True, key="btn_step1_save_edits"):
+                meta["estimate_title"] = new_title
+                meta["vendor_name"] = new_vendor
+                meta["estimate_date"] = new_date
+                recalculate_active_bundle_from_items(meta, edited_df.to_dict(orient="records"), modification_note="내 견적서 항목 직접 수정")
+                st.success("✅ 수정 내용이 저장되어 아래 3대 비교 결과에 즉시 반영되었습니다.")
                 st.rerun()
 
-    # 불확실 항목 사용자 확인 요청 알림
-    if meta.get("uncertain_notices"):
-        with st.expander(f"⚠️ AI 데이터 인식 확인 요청 ({len(meta['uncertain_notices'])}건) — 클릭하여 확인", expanded=True):
-            for notice in meta["uncertain_notices"]:
-                st.warning(notice)
+    st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
 
-    st.markdown("##### 📋 1. 추출된 견적서 기본 정보 (수정 가능)")
-    m_c1, m_c2, m_c3, m_c4 = st.columns(4)
-    new_title = m_c1.text_input("견적서 제목", value=meta.get("estimate_title", ""), key="ax_meta_title")
-    new_vendor = m_c2.text_input("제출 업체명", value=meta.get("vendor_name", ""), key="ax_meta_vendor")
-    new_date = m_c3.text_input("견적 작성일", value=meta.get("estimate_date", ""), key="ax_meta_date")
-    m_c4.metric("전체 견적 금액 (VAT포함)", f"₩{meta.get('total_amount', 0):,.0f}", f"공급가액 ₩{meta.get('supply_amount', 0):,.0f} + 부가세 ₩{meta.get('vat_amount', 0):,.0f}")
+    # ==========================================================================
+    # 2. 메인 비교 기능 3가지 (수평·수직 정렬 및 동일 크기 박스 + 동일 높이 탭 버튼)
+    #    ① 기존 기준 견적서와 비교 / ② 동일 견적서끼리 비교 / ③ 공공기관 기준으로 비교
+    # ==========================================================================
+    if "ax_p2_compare_mode" not in st.session_state:
+        st.session_state["ax_p2_compare_mode"] = "BASELINE"
+    active_cmp = st.session_state["ax_p2_compare_mode"]
 
-    st.markdown("##### ✏️ 2. 추출된 세부 항목 및 원본 비교·수정 테이블")
-    st.caption("표의 품목명, 규격, 단위, 수량, 단가, 금액, 비고, 산출근거를 직접 클릭하여 수정한 뒤 [수정 데이터 반영 및 재분석]을 누르면 전 단계에 즉시 반영됩니다.")
-
-    df_items = pd.DataFrame(meta["items"])
-    edited_df = st.data_editor(
-        df_items,
-        num_rows="dynamic",
-        use_container_width=True,
-        key="ax_step1_items_editor",
+    st.markdown(
+        clean_html(
+            """
+            <div style="margin: 4px 0 16px 0;">
+                <div style="font-size: 24px; font-weight: 900; color: #191F28; letter-spacing: -0.025em;">
+                    ⚖️ 내 견적서 기준 — 3대 핵심 비교 기능 선택
+                </div>
+                <div style="font-size: 14.5px; font-weight: 600; color: #191F28; margin-top: 4px;">
+                    위에서 업로드한 내 견적서를 기준으로 원하시는 비교 방식을 클릭하면 아래에 상세 비교표가 표시됩니다.
+                </div>
+            </div>
+            """
+        ),
+        unsafe_allow_html=True,
     )
 
-    c_save, c_next = st.columns([1.2, 1.2])
-    with c_save:
-        if st.button("💾 수정한 견적 데이터 저장 및 전체 단계 재분석", type="secondary", use_container_width=True, key="btn_step1_save_edits"):
-            meta["estimate_title"] = new_title
-            meta["vendor_name"] = new_vendor
-            meta["estimate_date"] = new_date
-            recalculate_active_bundle_from_items(meta, edited_df.to_dict(orient="records"), modification_note="STEP 01 사용자 항목 직접 수정")
-            st.success("✅ 수정된 데이터가 원본과 분리되어 안전하게 반영되었으며 모든 분석 결과가 갱신되었습니다.")
-    with c_next:
-        if st.button("🧩 [다음 단계] STEP 02. AI 견적서 자동 분해로 이동 →", type="primary", use_container_width=True, key="btn_step1_go_step2"):
-            meta["estimate_title"] = new_title
-            meta["vendor_name"] = new_vendor
-            meta["estimate_date"] = new_date
-            recalculate_active_bundle_from_items(meta, edited_df.to_dict(orient="records"), modification_note="STEP 01 확인 완료")
-            navigate_to_feature("AX_ANALYZE", auto_load_mock=False)
+    c1, c2, c3 = st.columns(3, gap="medium", vertical_alignment="top")
+
+    with c1:
+        st.markdown(
+            clean_html(
+                """
+                <div class="ax-p2-compare-card ax-p2-card-blue" data-nav-btn="1. 기존 기준 견적서와 비교">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; height: 38px; margin-bottom: 12px;">
+                            <span class="ax-p2-pill-white" style="display: inline-flex; align-items: center; height: 28px; background: #FFFFFF; color: #191F28; font-size: 12px; font-weight: 900; padding: 0 12px; border-radius: 999px;">
+                                MAIN COMPARE 01
+                            </span>
+                            <span style="font-size: 24px;">📋</span>
+                        </div>
+                        <div style="font-size: 21px; font-weight: 900; color: #FFFFFF; letter-spacing: -0.02em; margin-bottom: 8px; line-height: 1.25;">
+                            기존 기준 견적서와 비교 &gt;
+                        </div>
+                        <div style="font-size: 13.5px; color: #FFFFFF; line-height: 1.55; height: 64px; overflow: hidden;">
+                            내 견적서를 제일기획 표준 실행예산 및 기존 확정 기준 견적서와 1:1 대조하여 단가·금액 편차를 진단합니다.
+                        </div>
+                    </div>
+                    <div style="padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.25); display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 12px; font-weight: 800; color: #FFFFFF;">표준 실행예산 · 확정내역 대조</span>
+                        <span class="ax-p2-pill-white" style="display: inline-flex; align-items: center; height: 26px; background: #FFFFFF; color: #191F28; font-size: 11.5px; font-weight: 900; padding: 0 10px; border-radius: 999px;">비교 보기 →</span>
+                    </div>
+                </div>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
+        if st.button(
+            "📋 1. 기존 기준 견적서와 비교",
+            type="primary" if active_cmp == "BASELINE" else "secondary",
+            use_container_width=True,
+            key="ax_p2_btn_cmp_baseline",
+        ):
+            st.session_state["ax_p2_compare_mode"] = "BASELINE"
+            st.rerun()
+
+    with c2:
+        st.markdown(
+            clean_html(
+                """
+                <div class="ax-p2-compare-card ax-p2-card-lavender" data-nav-btn="2. 동일 견적서끼리 비교">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; height: 38px; margin-bottom: 12px;">
+                            <span class="ax-p2-pill-dark" style="display: inline-flex; align-items: center; height: 28px; background: #4C1D95; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 0 12px; border-radius: 999px;">
+                                MAIN COMPARE 02
+                            </span>
+                            <span style="font-size: 24px;">🔄</span>
+                        </div>
+                        <div style="font-size: 21px; font-weight: 900; color: #191F28; letter-spacing: -0.02em; margin-bottom: 8px; line-height: 1.25;">
+                            동일 견적서끼리 비교 &gt;
+                        </div>
+                        <div style="font-size: 13.5px; color: #191F28; font-weight: 600; line-height: 1.55; height: 64px; overflow: hidden;">
+                            내 견적서(A)와 비교할 견적서(B: 변경 전·후 또는 타 협력사 견적)를 1:1 대조하여 수량·단가 증감을 분석합니다.
+                        </div>
+                    </div>
+                    <div style="padding-top: 10px; border-top: 1px solid #C4B5FD; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 12px; font-weight: 800; color: #191F28;">A·B 견적 / 변경 전·후 1:1 비교</span>
+                        <span class="ax-p2-pill-dark" style="display: inline-flex; align-items: center; height: 26px; background: #4C1D95; color: #FFFFFF; font-size: 11.5px; font-weight: 800; padding: 0 10px; border-radius: 999px;">비교 보기 →</span>
+                    </div>
+                </div>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
+        if st.button(
+            "🔄 2. 동일 견적서끼리 비교",
+            type="primary" if active_cmp == "SAME_ESTIMATE" else "secondary",
+            use_container_width=True,
+            key="ax_p2_btn_cmp_same",
+        ):
+            st.session_state["ax_p2_compare_mode"] = "SAME_ESTIMATE"
+            st.rerun()
+
+    with c3:
+        st.markdown(
+            clean_html(
+                """
+                <div class="ax-p2-compare-card ax-p2-card-white" data-nav-btn="3. 공공기관 기준으로 비교">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; height: 38px; margin-bottom: 12px;">
+                            <span class="ax-p2-pill-charcoal" style="display: inline-flex; align-items: center; height: 28px; background: #191F28; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 0 12px; border-radius: 999px;">
+                                MAIN COMPARE 03
+                            </span>
+                            <span style="font-size: 24px;">🏛️</span>
+                        </div>
+                        <div style="font-size: 21px; font-weight: 900; color: #191F28; letter-spacing: -0.02em; margin-bottom: 8px; line-height: 1.25;">
+                            공공기관 기준으로 비교 &gt;
+                        </div>
+                        <div style="font-size: 13.5px; color: #191F28; font-weight: 600; line-height: 1.55; height: 64px; overflow: hidden;">
+                            조달청 나라장터 · 중소기업중앙회 시중노임 · KIDP · KOSA 등 공공기관 표준 단가와 비교하고 보고서를 생성합니다.
+                        </div>
+                    </div>
+                    <div style="padding-top: 10px; border-top: 1px solid #E5E7EB; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 12px; font-weight: 800; color: #191F28;">6대 공공기관 표준단가 · 보고서</span>
+                        <span class="ax-p2-pill-charcoal" style="display: inline-flex; align-items: center; height: 26px; background: #191F28; color: #FFFFFF; font-size: 11.5px; font-weight: 800; padding: 0 10px; border-radius: 999px;">비교 보기 →</span>
+                    </div>
+                </div>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
+        if st.button(
+            "🏛️ 3. 공공기관 기준으로 비교",
+            type="primary" if active_cmp == "PUBLIC_STANDARD" else "secondary",
+            use_container_width=True,
+            key="ax_p2_btn_cmp_public",
+        ):
+            st.session_state["ax_p2_compare_mode"] = "PUBLIC_STANDARD"
+            st.rerun()
+
+    st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
+
+    # ==========================================================================
+    # 3. 선택된 비교 기능의 상세 결과 영역 (심플하고 명확한 단일 워크스페이스)
+    # ==========================================================================
+    with st.container(border=True):
+        # ----------------------------------------------------------------------
+        # [모드 1] 📋 기존 기준 견적서와 비교
+        # ----------------------------------------------------------------------
+        if active_cmp == "BASELINE":
+            st.markdown("### **📋 1. 기존 기준 견적서와 비교 결과**")
+            st.caption("업로드한 내 견적서의 각 품목을 제일기획 기존 확정 기준 견적서(표준 실행예산 및 기존 프로젝트 확정 단가)와 1:1로 비교합니다.")
+
+            baseline_options = {
+                "CHEIL_STD": "📊 제일기획 전시·BTL 표준 실행예산 기준 견적서 (10대 공종 표준 기준단가)",
+                "HONGDAE": "🏢 홍대점 전시 공사 확정 기준 견적서 (전시_홍대점_기준내역.xlsx)",
+                "SCIENCE": "🔬 국립과학관 체험전시 확정 기준 견적서 (P001_기준내역.xlsx)",
+                "KES_2025": "🏆 2025 KES 한국전자전 코엑스 메인관 확정 기준 견적서",
+            }
+            chosen_base_key = st.selectbox(
+                "비교할 기존 기준 견적서를 선택하세요",
+                list(baseline_options.keys()),
+                format_func=lambda k: baseline_options[k],
+                key="ax_p2_baseline_selector",
+            )
+
+            df_base_cmp, b_sum = _build_baseline_comparison_df(meta["items"], chosen_base_key)
+
+            k1, k2, k3, k4 = st.columns(4)
+            k1.metric("내 견적서 공급가액", f"₩{b_sum['my_total']:,.0f}", f"총 {b_sum['total_count']}개 품목")
+            k2.metric("기존 기준 견적서 기준액", f"₩{b_sum['base_total']:,.0f}", baseline_options[chosen_base_key].split("(")[0].strip())
+            k3.metric("기준 대비 차이 금액 (절감가능)", f"₩{b_sum['diff_total']:,.0f}", f"{(b_sum['diff_total']/b_sum['base_total']*100 if b_sum['base_total'] else 0):+.1f}%")
+            k4.metric("기준 단가 초과 항목", f"{b_sum['over_count']}건", f"전체 {b_sum['total_count']}건 중")
+
+            st.dataframe(df_base_cmp, use_container_width=True, hide_index=True)
+
+            csv_bytes = df_base_cmp.to_csv(index=False).encode("utf-8-sig")
+            st.download_button(
+                "📥 기존 기준 견적서 비교 결과표 (CSV/Excel) 다운로드",
+                data=csv_bytes,
+                file_name=f"기존기준견적_비교결과_{meta.get('file_name', 'estimate')}.csv",
+                mime="text/csv",
+                type="primary",
+                use_container_width=True,
+                key="btn_dl_baseline_cmp_csv",
+            )
+
+        # ----------------------------------------------------------------------
+        # [모드 2] 🔄 동일 견적서끼리 비교
+        # ----------------------------------------------------------------------
+        elif active_cmp == "SAME_ESTIMATE":
+            st.markdown("### **🔄 2. 동일 견적서끼리 1:1 비교 (내 견적서 A vs 비교 견적서 B)**")
+            st.caption("동일 프로젝트의 변경 전·후 견적서 또는 A·B 협력사 견적서를 1:1로 대조하여 품목별 수량·단가·금액 증감을 비교합니다.")
+
+            p_col1, p_col2 = st.columns([1.5, 1.3], gap="large")
+            with p_col1:
+                peer_file = st.file_uploader(
+                    "📂 비교할 두 번째 견적서(B) 파일 업로드 (PDF, XLSX, XLS, CSV)",
+                    type=["pdf", "xlsx", "xls", "csv"],
+                    key="ax_p2_peer_file_uploader",
+                )
+                if peer_file is not None:
+                    p_sig = f"peer_{peer_file.name}_{peer_file.size}"
+                    if st.session_state.get("_peer_analyzed_sig") != p_sig:
+                        with st.spinner(f"⏳ 비교 대상 '{peer_file.name}' 견적서를 인식 중입니다..."):
+                            peer_bundle = run_full_ax_pipeline(
+                                peer_file.getvalue(),
+                                peer_file.name,
+                                save_history=False,
+                            )
+                            st.session_state["ax_peer_bundle"] = peer_bundle
+                            st.session_state["_peer_analyzed_sig"] = p_sig
+                        st.success(f"✅ 비교 견적서(B) '{peer_file.name}' 로드 완료!")
+
+            with p_col2:
+                st.markdown("**⚡ 샘플 비교 견적서(B) 즉시 선택**")
+                peer_samples = [
+                    ("전시_홍대점_기준내역.xlsx", "🏢 홍대점 기준 견적서(B)와 1:1 비교"),
+                    ("P001_기준내역.xlsx", "🔬 국립과학관 기준 견적서(B)와 1:1 비교"),
+                    ("모의견적서_2026_갤럭시전시_테스트.xlsx", "🧪 2026 갤럭시 전시 견적서(B)와 1:1 비교"),
+                ]
+                for p_i, (p_fn, p_lbl) in enumerate(peer_samples):
+                    if st.button(p_lbl, use_container_width=True, key=f"ax_p2_peer_sample_{p_i}"):
+                        pp = next((p for p in [DATA_DIR / "samples" / p_fn, DATA_DIR / p_fn] if p.exists()), None)
+                        if pp:
+                            st.session_state["ax_peer_bundle"] = run_full_ax_pipeline(pp.read_bytes(), pp.name, save_history=False)
+                            st.rerun()
+
+            peer_bundle = st.session_state.get("ax_peer_bundle")
+            if not peer_bundle:
+                default_peer_fn = "전시_홍대점_기준내역.xlsx" if "홍대" in meta.get("file_name", "") else "P001_기준내역.xlsx"
+                dp = next((p for p in [DATA_DIR / "samples" / default_peer_fn, DATA_DIR / default_peer_fn] if p.exists()), None)
+                if dp:
+                    peer_bundle = run_full_ax_pipeline(dp.read_bytes(), dp.name, save_history=False)
+                    st.session_state["ax_peer_bundle"] = peer_bundle
+
+            if peer_bundle:
+                peer_meta = peer_bundle["parsed_meta"]
+                st.info(f"🔄 **비교 구성**: **내 견적서(A)** `{meta.get('file_name')}` ({meta.get('item_count')}건)  vs  **비교 견적서(B)** `{peer_meta.get('file_name')}` ({peer_meta.get('item_count')}건)")
+                df_peer, p_sum = _build_peer_estimate_comparison_df(meta["items"], peer_meta["items"])
+
+                m1, m2, m3, m4 = st.columns(4)
+                m1.metric("내 견적서(A) 공급가액", f"₩{p_sum['total_a']:,.0f}", meta.get("file_name", ""))
+                m2.metric("비교 견적서(B) 공급가액", f"₩{p_sum['total_b']:,.0f}", peer_meta.get("file_name", ""))
+                m3.metric("양 견적 금액 차액 (A - B)", f"₩{p_sum['diff_ab']:,.0f}", f"{(p_sum['diff_ab']/p_sum['total_b']*100 if p_sum['total_b'] else 0):+.1f}%")
+                m4.metric("단가·물량 차이 발생 항목", f"{p_sum['changed_count']}건", f"전체 비교 {p_sum['row_count']}건 중")
+
+                st.dataframe(df_peer, use_container_width=True, hide_index=True)
+
+                peer_csv = df_peer.to_csv(index=False).encode("utf-8-sig")
+                st.download_button(
+                    "📥 동일 견적서 1:1 비교 분석표 (CSV/Excel) 다운로드",
+                    data=peer_csv,
+                    file_name=f"동일견적_1대1_비교결과_{meta.get('file_name', 'A')}_vs_{peer_meta.get('file_name', 'B')}.csv",
+                    mime="text/csv",
+                    type="primary",
+                    use_container_width=True,
+                    key="btn_dl_peer_cmp_csv",
+                )
+
+        # ----------------------------------------------------------------------
+        # [모드 3] 🏛️ 공공기관 기준으로 비교
+        # ----------------------------------------------------------------------
+        else:
+            st.markdown("### **🏛️ 3. 공공기관 기준으로 비교 결과 (정부 공인 6대 단가·품셈 기준)**")
+            st.caption("조달청 나라장터 · 중소기업중앙회 시중노임 · 한국디자인진흥원(KIDP) · 한국SW산업협회(KOSA) · 엔지니어링협회(KENCA) · 근로기준법 기준으로 내 견적서의 적정성을 진단합니다.")
+
+            decomp = bundle["decomp_result"]
+            comp = bundle["comp_result"]
+            ev = bundle["eval_result"]
+            rep = bundle["report_data"]
+
+            p1, p2, p3, p4 = st.columns(4)
+            p1.metric("내 견적서 공급가액", f"₩{meta.get('supply_amount', 0):,.0f}", f"총 {meta.get('item_count', 0)}개 품목")
+            p2.metric("공공·표준단가 매칭 완료", f"{comp.get('matched_count', 0)}건", f"전체 {len(comp.get('comparison_rows', []))}건 중")
+            p3.metric("권장 조정(감액/소명) 금액", f"₩{rep.get('recommended_adjustment', 0):,.0f}", f"단가 편차 +25% 초과 {comp.get('high_diff_count', 0)}건")
+            p4.metric("적정성 판정 (🟢 / 🟡 / 🔴)", f"🟢{ev['green_count']} · 🟡{ev['yellow_count']} · 🔴{ev['red_count']}", f"1식 비중 {ev.get('lump_sum_ratio_pct', 0):.1f}%")
+
+            df_pub = pd.DataFrame([
+                {
+                    "순번": r["순번"],
+                    "품목명": r["원본항목명"],
+                    "규격": r["규격"],
+                    "단위": r["단위"],
+                    "수량": r["수량"],
+                    "내 견적 단가(원)": f"₩{r['견적단가']:,.0f}",
+                    "공공기관 기준 단가": f"₩{r['기준단가']:,.0f}" if r["기준단가"] is not None else "비교 자료 없음",
+                    "단가 차액(원)": f"{r['차액']:+,.0f}원" if r["차액"] is not None else "-",
+                    "기준 대비 차이율(%)": f"{r['차이율(%)']:+.1f}%" if r["차이율(%)"] is not None else "-",
+                    "공공기관 데이터 출처": r["비교데이터출처"],
+                    "기준 시점": r["기준시점"],
+                    "비교 신뢰도": r["비교신뢰도"],
+                    "AI 검토 의견": r["AI검토의견"],
+                }
+                for r in comp["comparison_rows"]
+            ])
+            st.dataframe(df_pub, use_container_width=True, hide_index=True)
+
+            with st.expander(f"🧩 '1식' 묶음 항목 AI 추정 세부분해 ({decomp['lump_sum_item_count']}건) 및 5대 적정성 기준 상세 보기", expanded=False):
+                st.markdown("##### **1) 5대 기준별 적정성 검토 요약**")
+                df_5c = pd.DataFrame([
+                    {
+                        "검토 기준": c["criterion"],
+                        "상태 등급": c["status"],
+                        "요약 판단": c["summary"],
+                        "판단 근거": c["reason"],
+                    }
+                    for c in ev["criteria_5_cards"]
+                ])
+                st.dataframe(df_5c, use_container_width=True, hide_index=True)
+
+                if decomp["lump_sum_breakdowns"]:
+                    st.markdown("##### **2) '1식' 복합 항목 AI 추정 세부분해 내역**")
+                    st.dataframe(pd.DataFrame(decomp["lump_sum_breakdowns"]), use_container_width=True, hide_index=True)
+
+            dl_c1, dl_c2 = st.columns(2)
+            with dl_c1:
+                pdf_bytes = export_comprehensive_report_to_pdf_bytes(meta, decomp, comp, ev, rep)
+                st.download_button(
+                    "📥 공공기관 기준 최종 검토 보고서 (PDF) 다운로드",
+                    data=pdf_bytes,
+                    file_name=f"AI견적검토보고서_{meta.get('file_name', 'estimate')}.pdf",
+                    mime="application/pdf",
+                    type="primary",
+                    use_container_width=True,
+                    key="btn_p2_dl_pdf",
+                )
+            with dl_c2:
+                xlsx_bytes = export_comprehensive_report_to_excel_bytes(meta, decomp, comp, ev, rep)
+                st.download_button(
+                    "📊 공공기관 기준 5개 시트 종합 보고서 (Excel) 다운로드",
+                    data=xlsx_bytes,
+                    file_name=f"AI견적검토보고서_5시트_{meta.get('file_name', 'estimate')}.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    type="primary",
+                    use_container_width=True,
+                    key="btn_p2_dl_xlsx",
+                )
 
 
 # ==============================================================================

@@ -905,6 +905,97 @@ def get_mogam_global_css() -> str:
         .mc-chip-orange { background: #FFF7ED; color: #EA580C; }
         .mc-chip-violet { background: var(--brand-purple-soft); color: var(--brand-purple); }
         .mc-chip-gray { background: var(--bg-subtle); color: var(--text-secondary); }
+        /* 2번째 페이지: 대형 '검토할 견적서 올리기' 히어로 박스 & 3대 비교 기능 카드 완벽 정렬 */
+        .ax-p2-upload-hero {
+            background: linear-gradient(145deg, #0052CC 0%, #003D99 100%) !important;
+            border: 2.5px solid #002966 !important;
+            border-radius: 26px !important;
+            padding: 34px 36px 28px 36px !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 18px 40px rgba(0, 82, 204, 0.22) !important;
+            margin-bottom: 16px !important;
+        }
+        .ax-p2-upload-hero * {
+            color: #FFFFFF !important;
+        }
+        .ax-p2-upload-hero .ax-p2-white-badge {
+            background: #FFFFFF !important;
+            color: #191F28 !important;
+            font-weight: 900 !important;
+        }
+        .ax-p2-compare-card {
+            height: 224px !important;
+            min-height: 224px !important;
+            max-height: 224px !important;
+            box-sizing: border-box !important;
+            border-radius: 22px !important;
+            padding: 24px 24px 20px 24px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            margin: 0 0 12px 0 !important;
+            transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+        }
+        .ax-p2-compare-card:hover {
+            transform: translateY(-2px) !important;
+        }
+        .ax-p2-card-blue {
+            background: linear-gradient(145deg, #0052CC 0%, #003D99 100%) !important;
+            border: 2.5px solid #002966 !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 12px 28px rgba(0, 82, 204, 0.2) !important;
+        }
+        .ax-p2-card-blue * {
+            color: #FFFFFF !important;
+        }
+        .ax-p2-card-blue .ax-p2-pill-white,
+        .ax-p2-card-blue .ax-p2-pill-white * {
+            background: #FFFFFF !important;
+            color: #191F28 !important;
+            font-weight: 900 !important;
+        }
+        .ax-p2-card-lavender {
+            background: #EFEAFF !important;
+            border: 2.5px solid #C4B5FD !important;
+            color: #191F28 !important;
+            box-shadow: 0 12px 28px rgba(107, 33, 255, 0.12) !important;
+        }
+        .ax-p2-card-lavender * {
+            color: #191F28 !important;
+        }
+        .ax-p2-card-lavender .ax-p2-pill-dark,
+        .ax-p2-card-lavender .ax-p2-pill-dark * {
+            background: #4C1D95 !important;
+            color: #FFFFFF !important;
+            font-weight: 800 !important;
+        }
+        .ax-p2-card-white {
+            background: #FFFFFF !important;
+            border: 2.5px solid #191F28 !important;
+            color: #191F28 !important;
+            box-shadow: 0 12px 28px rgba(25, 31, 40, 0.08) !important;
+        }
+        .ax-p2-card-white * {
+            color: #191F28 !important;
+        }
+        .ax-p2-card-white .ax-p2-pill-charcoal,
+        .ax-p2-card-white .ax-p2-pill-charcoal * {
+            background: #191F28 !important;
+            color: #FFFFFF !important;
+            font-weight: 800 !important;
+        }
+        .st-key-ax_p2_btn_cmp_baseline button,
+        .st-key-ax_p2_btn_cmp_same button,
+        .st-key-ax_p2_btn_cmp_public button {
+            height: 52px !important;
+            min-height: 52px !important;
+            max-height: 52px !important;
+            border-radius: 14px !important;
+            font-size: 14.5px !important;
+            font-weight: 800 !important;
+            margin: 0 !important;
+        }
+
         /* 메인 홈 2대 핵심 카드(파랑/연보라) 수평·수직 완벽 정렬 및 동일 크기·높이 보장 */
         .ax-main-equal-card {
             height: 316px !important;
@@ -1265,48 +1356,7 @@ def render_top_portal_header(
 
     inject_portal_click_bridge()
 
-    # 세부 페이지(다음 페이지)로 넘어간 경우에만 상단에 깔끔한 단계 이동 바를 노출 (메인 홈 첫 장에서는 숨김!)
-    if is_authed and curr_page != "HOME":
-        m_cols = st.columns(7)
-        step_nav_defs = [
-            ("HOME", "🏠 AI 견적감독관 홈", "gnb_btn_home"),
-            ("AX_UPLOAD", "📤 1.견적올리기", "gnb_btn_ax_upload"),
-            ("AX_ANALYZE", "🧩 2.견적분석", "gnb_btn_ax_analyze"),
-            ("AX_COMPARE", "⚖️ 3.단가비교", "gnb_btn_ax_compare"),
-            ("AX_REVIEW", "🚦 4.적정성검토", "gnb_btn_ax_review"),
-            ("AX_REPORT", "📑 5.최종보고서", "gnb_btn_ax_report"),
-            ("VISION_ESTIMATOR", "📷 이미지로 견적받기", "gnb_btn_vision"),
-        ]
-        for idx, (p_code, p_lbl, p_key) in enumerate(step_nav_defs):
-            with m_cols[idx]:
-                if st.button(
-                    p_lbl,
-                    use_container_width=True,
-                    type="primary" if curr_page == p_code else "secondary",
-                    key=p_key,
-                ):
-                    if p_code == "VISION_ESTIMATOR":
-                        st.session_state["v_img_mode_trigger_upload"] = True
-                    navigate_to_feature(p_code, auto_load_mock=(p_code not in ("HOME", "AX_UPLOAD", "VISION_ESTIMATOR")))
 
-        sub_cols = st.columns(6)
-        sub_nav_defs = [
-            ("AX_BENCHMARK_MGR", "🏛️ 기준데이터 관리", "gnb_sub_bmk"),
-            ("AX_HISTORY", "🗂️ 프로젝트 분석이력", "gnb_sub_hist"),
-            ("AUDIT_WORKSPACE", "🎯 1:1 기준대조 감리", "gnb_sub_ws"),
-            ("AUDIT_ROI", "⏱️ AI 시간·비용 비교", "gnb_sub_roi"),
-            ("AUDIT_MEMORY", "🧠 과거실적 학습 DB", "gnb_sub_mem"),
-            ("AUDIT_STANDARDS", "📜 6대 공인단가 원문", "gnb_sub_std"),
-        ]
-        for s_idx, (s_code, s_lbl, s_key) in enumerate(sub_nav_defs):
-            with sub_cols[s_idx]:
-                if st.button(
-                    s_lbl,
-                    use_container_width=True,
-                    type="primary" if curr_page == s_code else "secondary",
-                    key=s_key,
-                ):
-                    navigate_to_feature(s_code, auto_load_mock=True)
 
 
 def render_hero_status_section(
