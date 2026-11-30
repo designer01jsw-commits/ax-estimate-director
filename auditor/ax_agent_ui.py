@@ -3,7 +3,7 @@
 견적감독관 AI AX Agent 2.0 — 8대 메인 메뉴 통합 UI 모듈 (ax_agent_ui.py)
 
 [메인 8대 메뉴 구조 (STEP 06)]
-1. AI 견적감독 홈 (HOME): 접속 즉시 대형 견적서 업로드 존 ("검토할 견적서를 업로드하세요.") + 최근 분석 이력 + 기존 포털 기능 연동
+1. AI 견적감독관 홈 (HOME): 접속 즉시 대형 견적서 업로드 존 ("검토할 견적서를 업로드하세요.") + 최근 분석 이력 + 기존 포털 기능 연동
 2. 견적서 업로드 (AX_UPLOAD): STEP 01 파일 업로드(PDF/XLSX/XLS/CSV), 메타데이터·원본 대조 및 사용자 직접 수정
 3. 견적서 분석 (AX_ANALYZE): STEP 02 10대 비용 유형 자동 분류 + '1식' 항목 AI 추정 분해 및 사용자 수정/승인
 4. 단가 비교 (AX_COMPARE): STEP 03 공공기관·물가 자료 7대 기준 비교, 차이율·신뢰도·AI 검토 의견
@@ -44,7 +44,7 @@ from auditor.ax_agent_engine import (
 
 
 AX_MENU_STEPS: List[Tuple[str, str, str]] = [
-    ("HOME", "1. AI 견적감독 홈", "🏠"),
+    ("HOME", "1. AI 견적감독관 홈", "🏠"),
     ("AX_UPLOAD", "2. 견적서 업로드", "📤"),
     ("AX_ANALYZE", "3. 견적서 분석", "🧩"),
     ("AX_COMPARE", "4. 단가 비교", "⚖️"),

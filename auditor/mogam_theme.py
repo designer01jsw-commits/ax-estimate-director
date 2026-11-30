@@ -17,7 +17,7 @@ FALLBACK_ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets" / "mogam
 
 # 19대 통합 기능 페이지 라우팅 코드 정의 (AX Agent 2.0 8대 메뉴 + 기존 12대 전문 감리 기능 100% 통합)
 FEATURE_PAGES: Dict[str, Dict[str, str]] = {
-    "HOME": {"icon": "🏠", "title": "1. AI 견적감독 홈"},
+    "HOME": {"icon": "🏠", "title": "1. AI 견적감독관 홈"},
     "AX_UPLOAD": {"icon": "📤", "title": "2. 견적서 업로드 및 데이터 자동 인식 (STEP 01)"},
     "AX_ANALYZE": {"icon": "🧩", "title": "3. AI 견적서 10대 비용 분해 & 1식 세부분해 (STEP 02)"},
     "AX_COMPARE": {"icon": "⚖️", "title": "4. 공공기관 및 공인 단가 자료 비교 (STEP 03)"},
@@ -46,6 +46,8 @@ def apply_navigation_state_sync(page_code: str, auto_load_mock: bool = True) -> 
         st.session_state["app_main_mode"] = "⚖️ 기준 견적서 정밀 감리 & 진단"
         st.session_state["use_sample_change"] = False
         st.session_state["target_supply_mode_radio"] = "📁 신규 비교 견적서 직접 업로드 (1단계 기준과 대조)"
+        st.session_state.pop("center_direct_rev_upload", None)
+        st.session_state.pop("center_active_sample_fname", None)
     elif page_code in (
         "AUDIT_CROSS",
         "AUDIT_DIAGNOSTICS",
@@ -972,19 +974,19 @@ def render_top_portal_header(
             {util_html}
         </div>
         <div class="nice-gnb-row">
-            <div class="nice-logo-box" data-nav-btn="AI 견적감독 홈">
+            <div class="nice-logo-box" data-nav-btn="AI 견적감독관 홈" title="클릭 시 메인 홈 페이지로 이동">
                 <span class="nice-logo-badge">CHEIL</span>
                 <span class="nice-logo-text">지키미</span>
-                <span class="nice-logo-sub">AI 견적감독관 2.0</span>
+                <span class="nice-logo-sub">AI 견적감독관 홈</span>
             </div>
             <nav class="nice-nav-menu" aria-label="8대 주요 서비스 메뉴">
-                <span class="{c_m1}" data-nav-btn="AI 견적감독 홈">1. AI 견적감독 홈</span>
+                <span class="{c_m1}" data-nav-btn="AI 견적감독관 홈">1. AI 견적감독관 홈</span>
                 <span class="{c_m2}" data-nav-btn="견적서 업로드">2. 견적서 업로드</span>
                 <span class="{c_m3}" data-nav-btn="견적서 분석">3. 견적서 분석</span>
                 <span class="{c_m4}" data-nav-btn="단가 비교">4. 단가 비교</span>
                 <span class="{c_m5}" data-nav-btn="적정성 검토">5. 적정성 검토</span>
-                <span class="{c_m6}" data-nav-btn="최종 검토 보고서">6. 최종 검토 보고서</span>
-                <span class="{c_m7}" data-nav-btn="기준 데이터 관리">7. 기준 데이터 관리</span>
+                <span class="{c_m6}" data-nav-btn="최종 보고서">6. 최종 검토 보고서</span>
+                <span class="{c_m7}" data-nav-btn="기준 데이터">7. 기준 데이터 관리</span>
                 <span class="{c_m8}" data-nav-btn="분석 이력">8. 분석 이력</span>
             </nav>
             <div class="nice-menu-right">
@@ -998,11 +1000,14 @@ def render_top_portal_header(
     """
     st.markdown(clean_html(html), unsafe_allow_html=True)
 
+    # 모든 페이지에서 상단 헤더 로고('AI 견적감독관 홈') 및 GNB 메뉴 클릭이 작동하도록 브릿지 주입
+    inject_portal_click_bridge()
+
     # STEP 06: 8대 메인 메뉴 버튼 바 (로그인 완료 시에만 노출 및 이동 허용)
     if is_authed:
         m_cols = st.columns(8)
         menu_8_defs = [
-            ("HOME", "🏠 1.견적감독 홈", "gnb_btn_home"),
+            ("HOME", "🏠 AI 견적감독관 홈", "gnb_btn_home"),
             ("AX_UPLOAD", "📤 2.견적서 업로드", "gnb_btn_ax_upload"),
             ("AX_ANALYZE", "🧩 3.견적서 분석", "gnb_btn_ax_analyze"),
             ("AX_COMPARE", "⚖️ 4.단가 비교", "gnb_btn_ax_compare"),
@@ -1627,7 +1632,7 @@ def render_mogam_footer(admin_email: str = "feelingsoo@naver.com") -> None:
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 24px;">
             <div>
                 <div style="display: flex; gap: 18px; flex-wrap: wrap; font-size: 13.5px; font-weight: 700; color: #191F28; margin-bottom: 16px;">
-                    <span data-nav-btn="메인 포털 홈" style="cursor: pointer;">서비스소개</span>
+                    <span data-nav-btn="AI 견적감독관 홈" style="cursor: pointer;">서비스소개</span>
                     <span style="color: #0066FF;">대외비보안처리방침</span>
                     <span>이용약관</span>
                     <span data-nav-btn="6대 공인단가 기준" style="cursor: pointer;">6대공인단가기준고시</span>
