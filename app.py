@@ -118,7 +118,44 @@ def get_workbook_sheet_names(file_path: str):
     except Exception:
         return []
 
+@st.cache_resource(show_spinner=False)
+def start_cloud_keep_alive_daemon() -> bool:
+    """
+    Render 클라우드 서버가 슬립 모드로 전환되지 않도록 백그라운드에서 8분 주기로
+    양쪽 클라우드 서버의 헬스체크 엔드포인트(/_stcore/health)를 상호 호출합니다.
+    (로컬 PC가 꺼져 있어도 클라우드 서버끼리 24시간 365일 상시 가동 상태를 유지)
+    """
+    import os
+    import threading
+    import time
+    import urllib.request
+
+    if not (os.environ.get("RENDER") or os.environ.get("PORT")):
+        return False
+
+    urls = [
+        "https://ax-estimate-supervisor.onrender.com/_stcore/health",
+        "https://ax-estimate-director.onrender.com/_stcore/health",
+    ]
+
+    def _ping_loop():
+        while True:
+            time.sleep(480)
+            for u in urls:
+                try:
+                    req = urllib.request.Request(u, headers={"User-Agent": "Cheil-Auditor-KeepAlive/2.0"})
+                    with urllib.request.urlopen(req, timeout=15):
+                        pass
+                except Exception:
+                    pass
+
+    t = threading.Thread(target=_ping_loop, daemon=True, name="render_cloud_keep_alive")
+    t.start()
+    return True
+
+
 def main():
+    start_cloud_keep_alive_daemon()
     # 0-0. 모든 위젯 생성 전 예약된 네비게이션 및 위젯 상태를 안전하게 동기화 (StreamlitAPIException 원천 차단)
     sync_pending_navigation_state()
 
