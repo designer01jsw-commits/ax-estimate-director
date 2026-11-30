@@ -854,6 +854,20 @@ def get_mogam_global_css() -> str:
         .mc-chip-orange { background: #FFF7ED; color: #EA580C; }
         .mc-chip-violet { background: var(--brand-purple-soft); color: var(--brand-purple); }
         .mc-chip-gray { background: var(--bg-subtle); color: var(--text-secondary); }
+        .st-key-gnb_trig_home,
+        .st-key-gnb_trig_upload,
+        .st-key-gnb_trig_vision {
+            position: fixed !important;
+            left: -9999px !important;
+            top: -9999px !important;
+            width: 1px !important;
+            height: 1px !important;
+            overflow: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
 
         @media (max-width: 1024px) {
             .nice-hero-grid { grid-template-columns: 1fr; }
@@ -883,8 +897,8 @@ def get_mogam_global_css() -> str:
 
 def inject_portal_click_bridge() -> None:
     """
-    메인 화면의 HTML 카드·타이틀·아이콘(`[data-nav-btn="..."]`)을 클릭했을 때
-    해당 기능의 Streamlit 네이티브 버튼을 즉시 자동 트리거하는 JavaScript 브릿지입니다.
+    상단 헤더 탭(AI 견적감독관 홈 · 견적올리기 · 이미지로 견적받기) 및 메인 카드(`[data-nav-btn="..."]`)를
+    클릭했을 때 해당 기능의 Streamlit 네이티브 버튼을 즉시 자동 트리거하는 JavaScript 브릿지입니다.
     """
     js_code = """
     <script>
@@ -892,6 +906,31 @@ def inject_portal_click_bridge() -> None:
         try {
             const pDoc = window.parent.document;
             if (!pDoc) return;
+
+            function hideInternalGnbTriggers() {
+                const btns = Array.from(pDoc.querySelectorAll('button'));
+                btns.forEach(b => {
+                    const txt = (b.textContent || b.innerText || '').trim();
+                    if (txt.startsWith('__GNB_NAV_')) {
+                        const row = b.closest('[data-testid="stHorizontalBlock"]') || b.parentElement;
+                        if (row) {
+                            row.style.position = 'fixed';
+                            row.style.left = '-9999px';
+                            row.style.top = '-9999px';
+                            row.style.width = '1px';
+                            row.style.height = '1px';
+                            row.style.overflow = 'hidden';
+                            row.style.opacity = '0';
+                            row.style.pointerEvents = 'none';
+                            row.style.margin = '0';
+                            row.style.padding = '0';
+                        }
+                    }
+                });
+            }
+            hideInternalGnbTriggers();
+            setTimeout(hideInternalGnbTriggers, 150);
+
             if (pDoc._niceNavHandler) {
                 pDoc.removeEventListener('click', pDoc._niceNavHandler, true);
             }
@@ -901,25 +940,25 @@ def inject_portal_click_bridge() -> None:
                 const btnText = (target.getAttribute('data-nav-btn') || '').trim();
                 if (!btnText) return;
 
+                const buttons = Array.from(pDoc.querySelectorAll('button'));
+                let matchedBtn = buttons.find(b => ((b.textContent || b.innerText || '').trim()).includes(btnText));
+                if (!matchedBtn) {
+                    const kw = btnText.slice(0, 5);
+                    matchedBtn = buttons.find(b => ((b.textContent || b.innerText || '').trim()).includes(kw));
+                }
+                if (matchedBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    matchedBtn.click();
+                    return;
+                }
+
                 const authSec = pDoc.getElementById('nice-auth-section');
                 if (authSec) {
                     e.preventDefault();
                     authSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     const emailInput = pDoc.querySelector('input[aria-label*="이메일 아이디"]');
                     if (emailInput) emailInput.focus();
-                    return;
-                }
-
-                const buttons = Array.from(pDoc.querySelectorAll('button'));
-                let matchedBtn = buttons.find(b => ((b.innerText || b.textContent || '').trim()).includes(btnText));
-                if (!matchedBtn) {
-                    const kw = btnText.slice(0, 5);
-                    matchedBtn = buttons.find(b => ((b.innerText || b.textContent || '').trim()).includes(kw));
-                }
-                if (matchedBtn) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    matchedBtn.click();
                 }
             };
             pDoc.addEventListener('click', pDoc._niceNavHandler, true);
@@ -939,8 +978,8 @@ def render_top_portal_header(
 ) -> None:
     """
     심플하고 정돈된 상단 헤더:
-    - 메인 홈 첫 페이지(`HOME`)에서는 불필요한 다중 탭 바를 숨기고 오직 [로그인 상태 · 견적올리기 · 이미지로 견적받기] 3대 핵심 구조만 깔끔하게 보여줍니다.
-    - 세부 기능 페이지(`curr_page != "HOME"`)로 넘어갔을 때만 상단에 단계 이동 탭 바를 표시합니다.
+    - 상단 3대 핵심 탭([AI 견적감독관 홈], [견적올리기 (적정성 진단)], [이미지로 견적받기 (비전 AI)]) 클릭 시 어느 페이지에서나 해당 페이지로 즉시 이동합니다.
+    - 메인 홈 첫 페이지(`HOME`)에서는 불필요한 다중 탭 바를 숨기고, 세부 기능 페이지(`curr_page != "HOME"`)로 넘어갔을 때만 단계 이동 탭 바를 표시합니다.
     """
     is_authed = bool(user and user.get("status") == "approved")
     curr_page = st.session_state.get("active_feature_page", "HOME")
@@ -959,15 +998,15 @@ def render_top_portal_header(
     html = f"""
     <header class="nice-header-wrap" style="padding: 16px 28px; margin-bottom: 20px;">
         <div class="nice-gnb-row">
-            <div class="nice-logo-box" data-nav-btn="AI 견적감독관 홈" title="클릭 시 메인 홈 페이지로 이동">
+            <div class="nice-logo-box" data-nav-btn="__GNB_NAV_HOME__" title="클릭 시 메인 홈 페이지로 이동">
                 <span class="nice-logo-badge">CHEIL</span>
                 <span class="nice-logo-text">지키미</span>
                 <span class="nice-logo-sub">AI 견적감독관 홈</span>
             </div>
             <nav class="nice-nav-menu" aria-label="3대 핵심 서비스 메뉴">
-                <span class="{c_home}" data-nav-btn="AI 견적감독관 홈">AI 견적감독관 홈</span>
-                <span class="{c_est}" data-nav-btn="견적올리기">견적올리기 (적정성 진단)</span>
-                <span class="{c_img}" data-nav-btn="이미지로 견적받기">이미지로 견적받기 (비전 AI)</span>
+                <span class="{c_home}" data-nav-btn="__GNB_NAV_HOME__" title="메인 홈 페이지로 이동">AI 견적감독관 홈</span>
+                <span class="{c_est}" data-nav-btn="__GNB_NAV_UPLOAD__" title="견적올리기 (적정성 진단) 페이지로 이동">견적올리기 (적정성 진단)</span>
+                <span class="{c_img}" data-nav-btn="__GNB_NAV_VISION__" title="이미지로 견적받기 (비전 AI) 페이지로 이동">이미지로 견적받기 (비전 AI)</span>
             </nav>
             <div class="nice-menu-right">
                 {status_pill}
@@ -976,6 +1015,34 @@ def render_top_portal_header(
     </header>
     """
     st.markdown(clean_html(html), unsafe_allow_html=True)
+
+    # 어느 페이지에 있든 상단 3개 탭 클릭을 100% 처리하는 전용 트리거 버튼 (화면에는 보이지 않도록 오프스크린 처리)
+    t_c1, t_c2, t_c3 = st.columns(3)
+    with t_c1:
+        if st.button("__GNB_NAV_HOME__", key="gnb_trig_home"):
+            st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
+            navigate_to_feature("HOME", auto_load_mock=False)
+    with t_c2:
+        if st.button("__GNB_NAV_UPLOAD__", key="gnb_trig_upload"):
+            if is_authed:
+                navigate_to_feature("AX_UPLOAD", auto_load_mock=False)
+            else:
+                st.session_state["post_login_target_page"] = "AX_UPLOAD"
+                st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
+                st.session_state["login_required_notice"] = "🔒 [견적올리기 (적정성 진단)] 페이지로 이동하려면 먼저 로그인해 주세요. 로그인 즉시 해당 페이지로 이동합니다."
+                st.rerun()
+    with t_c3:
+        if st.button("__GNB_NAV_VISION__", key="gnb_trig_vision"):
+            if is_authed:
+                st.session_state["v_img_mode_trigger_upload"] = True
+                navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
+            else:
+                st.session_state["post_login_target_page"] = "VISION_ESTIMATOR"
+                st.session_state["v_img_mode_trigger_upload"] = True
+                st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
+                st.session_state["login_required_notice"] = "🔒 [이미지로 견적받기 (비전 AI)] 페이지로 이동하려면 먼저 로그인해 주세요. 로그인 즉시 해당 페이지로 이동합니다."
+                st.rerun()
+
     inject_portal_click_bridge()
 
     # 세부 페이지(다음 페이지)로 넘어간 경우에만 상단에 깔끔한 단계 이동 바를 노출 (메인 홈 첫 장에서는 숨김!)
