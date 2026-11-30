@@ -23,6 +23,7 @@ from auditor.mogam_theme import (
     navigate_to_feature,
     render_page_section_header,
     render_state_card,
+    set_nav_page_callback,
 )
 from auditor.ax_agent_engine import (
     COST_TYPES_10,
@@ -241,8 +242,14 @@ def render_main_home_upload_hero(key_prefix: str = "home_hero") -> None:
             ),
             unsafe_allow_html=True,
         )
-        if st.button("📤 견적올리기 — 내 견적 올려서 진단받기 시작 →", type="primary", use_container_width=True, key=f"{key_prefix}_btn_go_upload"):
-            navigate_to_feature("AX_UPLOAD", auto_load_mock=False)
+        st.button(
+            "📤 견적올리기 — 내 견적 올려서 진단받기 시작 →",
+            type="primary",
+            use_container_width=True,
+            key=f"{key_prefix}_btn_go_upload",
+            on_click=set_nav_page_callback,
+            kwargs={"page_code": "AX_UPLOAD", "auto_load_mock": False, "is_authed": True},
+        )
 
     # ==========================================================================
     # [핵심 탭 2 · 연보라] 📷 이미지로 견적받기 (이미지 올려서 예상 견적받기) -> 높이 316px 동일 고정
@@ -280,9 +287,19 @@ def render_main_home_upload_hero(key_prefix: str = "home_hero") -> None:
             ),
             unsafe_allow_html=True,
         )
-        if st.button("📷 이미지로 견적받기 — 이미지 올려서 예상 견적받기 시작 →", type="primary", use_container_width=True, key=f"{key_prefix}_btn_go_vision"):
-            st.session_state["v_img_mode_trigger_upload"] = True
-            navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
+        st.button(
+            "📷 이미지로 견적받기 — 이미지 올려서 예상 견적받기 시작 →",
+            type="primary",
+            use_container_width=True,
+            key=f"{key_prefix}_btn_go_vision",
+            on_click=set_nav_page_callback,
+            kwargs={
+                "page_code": "VISION_ESTIMATOR",
+                "auto_load_mock": False,
+                "trigger_vision_upload": True,
+                "is_authed": True,
+            },
+        )
 
 
 # ==============================================================================

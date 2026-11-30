@@ -33,35 +33,30 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 IMAGES_DIR = DATA_DIR / "learned_images"
 
 def render_vision_estimator_ui(currency: str = "KRW", default_view: str = "estimator"):
-    """비전 AI 이미지 기반 예상 견적 산출기 전체 UI를 렌더링합니다."""
+    """비전 AI 이미지 기반 예상 견적 산출기 전체 UI를 렌더링합니다 (지연 없는 즉시 전환 적용)."""
     render_page_section_header(
         eyebrow="비전 AI 공간 예상견적 서비스",
-        title="📷 비전 AI 이미지 기반 전시·키트 예상 견적 산출기",
-        description="전시 부스, 팝업스토어, 체험 키트의 현장 사진·3D 투시도·제작 도면을 분석하여 실제 44개 프로젝트 정산 백데이터 및 6대 공공 기준(KIDP · KOSA · KENCA · KBIZ · 근로기준법 · 조달청)에 부합하는 예상 견적서(XLSX)를 즉시 산출합니다.",
-        badge_text="44종 실물 키트 DB 연동",
+        title="📷 이미지 올려서 예상 견적받기 (비전 AI 산출기)",
+        description="전시 부스, 팝업스토어, 체험 키트의 현장 사진·3D 투시도·제작 도면을 업로드하면 실제 44개 프로젝트 정산 백데이터 및 6대 공공 기준(KIDP · KOSA · KENCA · KBIZ · 근로기준법 · 조달청) 기반 예상 견적서(.xlsx)를 즉시 산출합니다.",
+        badge_text="PNG · JPG · WEBP 지원",
     )
-    vu_nav1, vu_nav2 = st.columns([1.2, 2.8])
-    with vu_nav1:
-        if st.button("🏠 ← 메인 포털 홈으로", use_container_width=True, key="btn_vision_back_home"):
-            navigate_to_feature("HOME", auto_load_mock=False)
-    with vu_nav2:
-        st.info("💡 실물 키트 백데이터 프리셋을 선택하거나 내 컴퓨터에서 3D 투시도·현장 사진(PNG/JPG)을 직접 업로드하여 예상 견적서(XLSX)를 산출할 수 있습니다.")
 
-    if default_view == "library":
-        tab_library, tab_estimator = st.tabs([
-            "📚 실제 제작 키트 실적 라이브러리 (44건 실적 & 43종 사진 열람)",
-            "⚡ AI 비전 견적 산출기 (실물 사진 & 벤치마크 연동)",
-        ])
-    else:
-        tab_estimator, tab_library = st.tabs([
-            "⚡ AI 비전 견적 산출기 (실물 사진 & 벤치마크 연동)",
-            "📚 실제 제작 키트 실적 라이브러리 (44건 실적 & 43종 사진 열람)",
-        ])
+    view_options = [
+        "⚡ 이미지 업로드 및 AI 비전 예상 견적 산출기",
+        "📚 실제 제작 키트 실적 라이브러리 (44건 실적 열람)",
+    ]
+    default_v_idx = 1 if default_view == "library" else 0
+    selected_view = st.radio(
+        "비전 AI 기능 선택",
+        view_options,
+        index=default_v_idx,
+        horizontal=True,
+        key="vision_active_subview_radio",
+    )
 
-    with tab_estimator:
+    if selected_view == view_options[0]:
         render_estimator_tab()
-
-    with tab_library:
+    else:
         render_kit_library_tab()
 
 def render_estimator_tab():
@@ -438,7 +433,8 @@ def render_kit_library_tab():
             or any(sq in str(f).lower() for f in k.get("features", []))
         ]
 
-    st.markdown(f"**검색 결과: 총 {len(filtered_kits)}개 키트**")
+    st.markdown(f"**검색 결과: 총 {len(filtered_kits)}개 키트 (빠른 로딩을 위해 상위 8개 표시)**")
+    filtered_kits = filtered_kits[:8]
 
     # 카드 그리드 (2단)
     for i in range(0, len(filtered_kits), 2):

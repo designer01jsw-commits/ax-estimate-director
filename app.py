@@ -130,58 +130,17 @@ def main():
     if "active_feature_page" not in st.session_state:
         st.session_state["active_feature_page"] = "HOME"
 
-    # 1. 프로젝트 목록 로드
-    projects, prj_warnings = load_projects()
-    for w in prj_warnings:
-        st.warning(w)
-
-    # 모드 선택 (사이드바에서도 페이지 전환 지원)
-    st.sidebar.header("🚀 메인 실행 모드")
-    if st.sidebar.button("🏠 메인 포털 홈으로 돌아가기", use_container_width=True, key="sb_btn_go_home"):
-        navigate_to_feature("HOME", auto_load_mock=False)
-
-    def _on_sidebar_mode_change():
-        m = st.session_state.get("app_main_mode", "")
-        if "AI 활용 시간·비용" in m:
-            st.session_state["active_feature_page"] = "AI_COST_ANALYZER"
-        elif "비전 AI" in m:
-            st.session_state["active_feature_page"] = "VISION_ESTIMATOR"
-        elif "자산화" in m:
-            st.session_state["active_feature_page"] = "LEARNING_STUDIO"
-        else:
-            if st.session_state.get("active_feature_page") in (
-                "AI_COST_ANALYZER",
-                "VISION_ESTIMATOR",
-                "VISION_LIBRARY",
-                "LEARNING_STUDIO",
-                "PUBLIC_BENCHMARKS",
-            ):
-                st.session_state["active_feature_page"] = "AUDIT_CROSS"
-
-    app_mode = st.sidebar.radio(
-        "기능 모드 선택",
-        [
-            "⚖️ 기준 견적서 정밀 감리 & 진단",
-            "⏱️ 전시·BTL AI 활용 시간·비용 비교 분석기",
-            "📷 비전 AI 이미지 예상견적 산출기",
-            "🧠 과거 실적 자산화 & AI 학습 스튜디오"
-        ],
-        index=0,
-        key="app_main_mode",
-        on_change=_on_sidebar_mode_change
-    )
-
     active_page = st.session_state.get("active_feature_page", "HOME")
     active_sec = (
         "vision" if active_page in ("VISION_ESTIMATOR", "VISION_LIBRARY")
         else ("learning" if active_page == "LEARNING_STUDIO" else "audit")
     )
 
-    # 1. 상단 공통 헤더 (브랜드 로고, 주요 메뉴, 계정 및 보조 메뉴 - 클릭 시 해당 기능 페이지로 즉시 이동)
+    # 1. 상단 공통 헤더 (사이드바 위젯이나 무거운 파일 로드보다 먼저 최상단에서 즉시 렌더링)
     render_top_portal_header(user=curr_user, active_section=active_sec)
 
-    # 메인 홈 첫 화면(HOME)에서는 좌측 사이드바와 복잡한 서브 메뉴를 숨기고 오직 [로그인 · 견적올리기 · 이미지로 견적받기] 3개 핵심 기능만 집중 노출
-    if active_page == "HOME":
+    # 메인 홈(HOME) 및 주요 페이지에서는 사이드바를 숨기고 즉시 해당 페이지를 렌더링
+    if active_page in ("HOME", "AX_UPLOAD", "VISION_ESTIMATOR", "VISION_LIBRARY"):
         st.markdown(
             clean_html(
                 """
@@ -196,29 +155,22 @@ def main():
             ),
             unsafe_allow_html=True,
         )
+
+    if active_page == "HOME":
         render_main_home_upload_hero(key_prefix="authed_home_hero")
         st.markdown("<div style='height: 36px;'></div>", unsafe_allow_html=True)
         render_mogam_footer()
         return
-
-    # AX Agent 2.0 메인 기능 페이지 라우팅 (사이드바 숨김으로 심플하고 집중된 1200px 화면 제공)
-    if active_page in ("AX_UPLOAD", "VISION_ESTIMATOR", "VISION_LIBRARY"):
-        st.markdown(
-            clean_html(
-                """
-                <style>
-                    [data-testid="stSidebar"],
-                    [data-testid="collapsedControl"],
-                    [data-testid="stSidebarCollapseButton"] {
-                        display: none !important;
-                    }
-                </style>
-                """
-            ),
-            unsafe_allow_html=True,
-        )
-    if active_page == "AX_UPLOAD":
+    elif active_page == "AX_UPLOAD":
         render_ax_upload_page()
+        render_mogam_footer()
+        return
+    elif active_page == "VISION_ESTIMATOR":
+        render_vision_estimator_ui(currency="KRW", default_view="estimator")
+        render_mogam_footer()
+        return
+    elif active_page == "VISION_LIBRARY":
+        render_vision_estimator_ui(currency="KRW", default_view="library")
         render_mogam_footer()
         return
     elif active_page == "AX_ANALYZE":
@@ -249,22 +201,35 @@ def main():
         render_public_benchmarks_detail_page()
         render_mogam_footer()
         return
-    elif active_page == "AI_COST_ANALYZER" or (active_page != "HOME" and app_mode == "⏱️ 전시·BTL AI 활용 시간·비용 비교 분석기"):
+    elif active_page == "AI_COST_ANALYZER":
         render_ai_cost_analyzer_ui()
         render_mogam_footer()
         return
-    elif active_page == "VISION_LIBRARY":
-        render_vision_estimator_ui(currency="KRW", default_view="library")
-        render_mogam_footer()
-        return
-    elif active_page == "VISION_ESTIMATOR" or (active_page != "HOME" and app_mode == "📷 비전 AI 이미지 예상견적 산출기"):
-        render_vision_estimator_ui(currency="KRW", default_view="estimator")
-        render_mogam_footer()
-        return
-    elif active_page == "LEARNING_STUDIO" or (active_page != "HOME" and app_mode == "🧠 과거 실적 자산화 & AI 학습 스튜디오"):
+    elif active_page == "LEARNING_STUDIO":
         render_learning_studio_ui(currency="KRW")
         render_mogam_footer()
         return
+
+    # 레거시 상세 감리 모드 진입 시에만 프로젝트 목록 및 사이드바 로드
+    projects, prj_warnings = load_projects()
+    for w in prj_warnings:
+        st.warning(w)
+
+    st.sidebar.header("🚀 메인 실행 모드")
+    if st.sidebar.button("🏠 메인 포털 홈으로 돌아가기", use_container_width=True, key="sb_btn_go_home"):
+        navigate_to_feature("HOME", auto_load_mock=False)
+
+    app_mode = st.sidebar.radio(
+        "기능 모드 선택",
+        [
+            "⚖️ 기준 견적서 정밀 감리 & 진단",
+            "⏱️ 전시·BTL AI 활용 시간·비용 비교 분석기",
+            "📷 비전 AI 이미지 예상견적 산출기",
+            "🧠 과거 실적 자산화 & AI 학습 스튜디오"
+        ],
+        index=0,
+        key="app_main_mode",
+    )
 
     # 2. 사이드바 - [1단계] 기준 견적서 데이터셋 (에이전트 DB 또는 직접 업로드)
     root_dir = Path(__file__).resolve().parent

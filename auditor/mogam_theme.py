@@ -67,8 +67,34 @@ def apply_navigation_state_sync(page_code: str, auto_load_mock: bool = True) -> 
         st.session_state["app_main_mode"] = "🧠 과거 실적 자산화 & AI 학습 스튜디오"
     elif page_code == "AI_COST_ANALYZER":
         st.session_state["app_main_mode"] = "⏱️ 전시·BTL AI 활용 시간·비용 비교 분석기"
-    elif page_code == "PUBLIC_BENCHMARKS":
+    elif page_code == "PUBLIC_BENCHMARKS" or page_code.startswith("AX_"):
         st.session_state["app_main_mode"] = "⚖️ 기준 견적서 정밀 감리 & 진단"
+
+
+def set_nav_page_callback(
+    page_code: str,
+    auto_load_mock: bool = False,
+    trigger_vision_upload: bool = False,
+    is_authed: bool = True,
+) -> None:
+    """
+    Streamlit 버튼의 on_click 콜백으로 실행되어 스크립트 재실행 최상단(모든 위젯 생성 전)에
+    즉시 목표 페이지로 상태를 전환합니다 (이중 rerun 지연 및 위젯 충돌 원천 제거).
+    """
+    if not is_authed and page_code != "HOME":
+        st.session_state["post_login_target_page"] = page_code
+        if trigger_vision_upload:
+            st.session_state["v_img_mode_trigger_upload"] = True
+        st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
+        st.session_state["login_required_notice"] = (
+            f"🔒 [{FEATURE_PAGES.get(page_code, {}).get('title', page_code)}] 페이지로 이동하려면 먼저 로그인해 주세요. 로그인 즉시 해당 페이지로 이동합니다."
+        )
+        return
+
+    st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
+    if trigger_vision_upload:
+        st.session_state["v_img_mode_trigger_upload"] = True
+    apply_navigation_state_sync(page_code=page_code, auto_load_mock=auto_load_mock)
 
 
 def sync_pending_navigation_state() -> None:
@@ -1241,16 +1267,18 @@ def inject_portal_click_bridge() -> None:
     메인 화면의 HTML 카드(`[data-nav-btn="..."]`)를 클릭했을 때
     해당 기능의 Streamlit 네이티브 버튼을 즉시 자동 트리거하는 JavaScript 브릿지입니다.
     """
-    js_code = """
+    curr_p = st.session_state.get("active_feature_page", "HOME")
+    js_code = f"""
+    <!-- nav-bridge-{curr_p} -->
     <script>
-    (function() {
-        try {
+    (function() {{
+        try {{
             const pDoc = window.parent.document;
             if (!pDoc) return;
-            if (pDoc._niceNavHandler) {
+            if (pDoc._niceNavHandler) {{
                 pDoc.removeEventListener('click', pDoc._niceNavHandler, true);
-            }
-            pDoc._niceNavHandler = function(e) {
+            }}
+            pDoc._niceNavHandler = function(e) {{
                 const target = e.target.closest('[data-nav-btn]');
                 if (!target) return;
                 const btnText = (target.getAttribute('data-nav-btn') || '').trim();
@@ -1258,21 +1286,21 @@ def inject_portal_click_bridge() -> None:
 
                 const buttons = Array.from(pDoc.querySelectorAll('button'));
                 let matchedBtn = buttons.find(b => ((b.textContent || b.innerText || '').trim()).includes(btnText));
-                if (!matchedBtn) {
-                    const kw = btnText.slice(0, 5);
+                if (!matchedBtn) {{
+                    const kw = btnText.slice(0, 6);
                     matchedBtn = buttons.find(b => ((b.textContent || b.innerText || '').trim()).includes(kw));
-                }
-                if (matchedBtn) {
+                }}
+                if (matchedBtn) {{
                     e.preventDefault();
                     e.stopPropagation();
                     matchedBtn.click();
-                }
-            };
+                }}
+            }};
             pDoc.addEventListener('click', pDoc._niceNavHandler, true);
-        } catch (err) {
+        }} catch (err) {{
             console.warn('Portal Nav Bridge:', err);
-        }
-    })();
+        }}
+    }})();
     </script>
     """
     components.html(js_code, height=1)
@@ -1284,10 +1312,10 @@ def render_top_portal_header(
     active_section: str = "audit",
 ) -> None:
     """
-    100% Streamlit 네이티브 버튼으로 구현된 상단 글로벌 헤더 바:
+    100% Streamlit 네이티브 버튼 + on_click 즉시 콜백으로 구현된 상단 글로벌 헤더 바:
     - 상단 우측 3대 탭([AI 견적감독관 홈], [견적올리기 (적정성 진단)], [이미지로 견적받기 (비전 AI)])과
-      좌측 로고([CHEIL 지키미 · AI 견적감독관])가 모두 실제 Streamlit 네이티브 버튼(`st.button`)으로 동작하여
-      어느 브라우저/환경에서든 클릭 즉시 100% 해당 페이지로 이동합니다.
+      좌측 로고([CHEIL 지키미 · AI 견적감독관])가 on_click 콜백으로 동작하여
+      어느 페이지에서든 클릭 즉시 단일 패스로 해당 페이지로 전환됩니다.
     """
     is_authed = bool(user and user.get("status") == "approved")
     curr_page = st.session_state.get("active_feature_page", "HOME")
@@ -1309,48 +1337,45 @@ def render_top_portal_header(
             vertical_alignment="center",
         )
         with col_brand:
-            if st.button("🟦 CHEIL 지키미 · AI 견적감독관", key="gnb_native_logo_btn", use_container_width=True):
-                st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
-                navigate_to_feature("HOME", auto_load_mock=False)
+            st.button(
+                "🟦 CHEIL 지키미 · AI 견적감독관",
+                key="gnb_native_logo_btn",
+                use_container_width=True,
+                on_click=set_nav_page_callback,
+                kwargs={"page_code": "HOME", "auto_load_mock": False, "is_authed": is_authed},
+            )
         with col_tab_home:
-            if st.button(
+            st.button(
                 "AI 견적감독관 홈",
                 key="gnb_native_tab_home",
                 type="primary" if is_home else "secondary",
                 use_container_width=True,
-            ):
-                st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
-                navigate_to_feature("HOME", auto_load_mock=False)
+                on_click=set_nav_page_callback,
+                kwargs={"page_code": "HOME", "auto_load_mock": False, "is_authed": is_authed},
+            )
         with col_tab_est:
-            if st.button(
+            st.button(
                 "견적올리기 (적정성 진단)",
                 key="gnb_native_tab_upload",
                 type="primary" if is_est else "secondary",
                 use_container_width=True,
-            ):
-                if is_authed:
-                    navigate_to_feature("AX_UPLOAD", auto_load_mock=False)
-                else:
-                    st.session_state["post_login_target_page"] = "AX_UPLOAD"
-                    st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
-                    st.session_state["login_required_notice"] = "🔒 [견적올리기 (적정성 진단)] 페이지로 이동하려면 먼저 로그인해 주세요. 로그인 즉시 해당 페이지로 이동합니다."
-                    st.rerun()
+                on_click=set_nav_page_callback,
+                kwargs={"page_code": "AX_UPLOAD", "auto_load_mock": False, "is_authed": is_authed},
+            )
         with col_tab_img:
-            if st.button(
+            st.button(
                 "이미지로 견적받기 (비전 AI)",
                 key="gnb_native_tab_vision",
                 type="primary" if is_img else "secondary",
                 use_container_width=True,
-            ):
-                if is_authed:
-                    st.session_state["v_img_mode_trigger_upload"] = True
-                    navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
-                else:
-                    st.session_state["post_login_target_page"] = "VISION_ESTIMATOR"
-                    st.session_state["v_img_mode_trigger_upload"] = True
-                    st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
-                    st.session_state["login_required_notice"] = "🔒 [이미지로 견적받기 (비전 AI)] 페이지로 이동하려면 먼저 로그인해 주세요. 로그인 즉시 해당 페이지로 이동합니다."
-                    st.rerun()
+                on_click=set_nav_page_callback,
+                kwargs={
+                    "page_code": "VISION_ESTIMATOR",
+                    "auto_load_mock": False,
+                    "trigger_vision_upload": True,
+                    "is_authed": is_authed,
+                },
+            )
         with col_status:
             st.markdown(clean_html(status_pill), unsafe_allow_html=True)
 
