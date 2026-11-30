@@ -854,19 +854,77 @@ def get_mogam_global_css() -> str:
         .mc-chip-orange { background: #FFF7ED; color: #EA580C; }
         .mc-chip-violet { background: var(--brand-purple-soft); color: var(--brand-purple); }
         .mc-chip-gray { background: var(--bg-subtle); color: var(--text-secondary); }
-        .st-key-gnb_trig_home,
-        .st-key-gnb_trig_upload,
-        .st-key-gnb_trig_vision {
-            position: fixed !important;
-            left: -9999px !important;
-            top: -9999px !important;
-            width: 1px !important;
-            height: 1px !important;
-            overflow: hidden !important;
-            opacity: 0 !important;
-            pointer-events: none !important;
-            margin: 0 !important;
-            padding: 0 !important;
+        /* 상단 네이티브 GNB 헤더 카드 및 3대 핵심 탭 스타일 */
+        .st-key-nice_top_gnb_card {
+            background: #FFFFFF !important;
+            border: 1px solid #E5E7EB !important;
+            border-radius: 20px !important;
+            padding: 10px 22px !important;
+            margin-bottom: 18px !important;
+            box-shadow: 0 4px 14px rgba(25, 31, 40, 0.04) !important;
+        }
+        .st-key-gnb_native_logo_btn button {
+            background: transparent !important;
+            color: #0066FF !important;
+            border: none !important;
+            box-shadow: none !important;
+            font-size: 18px !important;
+            font-weight: 900 !important;
+            letter-spacing: -0.03em !important;
+            padding: 6px 4px !important;
+            text-align: left !important;
+            justify-content: flex-start !important;
+        }
+        .st-key-gnb_native_logo_btn button:hover {
+            background: rgba(0, 102, 255, 0.05) !important;
+            color: #0052CC !important;
+            transform: none !important;
+        }
+        .st-key-gnb_native_tab_home button,
+        .st-key-gnb_native_tab_upload button,
+        .st-key-gnb_native_tab_vision button {
+            border-radius: 0 !important;
+            padding: 8px 6px !important;
+            min-height: 40px !important;
+            font-size: 15px !important;
+            box-shadow: none !important;
+            transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease !important;
+        }
+        .st-key-gnb_native_tab_home button[kind="secondary"],
+        .st-key-gnb_native_tab_upload button[kind="secondary"],
+        .st-key-gnb_native_tab_vision button[kind="secondary"] {
+            background: transparent !important;
+            color: #191F28 !important;
+            border: none !important;
+            border-bottom: 3px solid transparent !important;
+            font-weight: 700 !important;
+        }
+        .st-key-gnb_native_tab_home button[kind="secondary"]:hover,
+        .st-key-gnb_native_tab_upload button[kind="secondary"]:hover,
+        .st-key-gnb_native_tab_vision button[kind="secondary"]:hover {
+            background: rgba(0, 102, 255, 0.04) !important;
+            color: #0066FF !important;
+            border: none !important;
+            border-bottom: 3px solid #93C5FD !important;
+            transform: none !important;
+        }
+        .st-key-gnb_native_tab_home button[kind="primary"],
+        .st-key-gnb_native_tab_upload button[kind="primary"],
+        .st-key-gnb_native_tab_vision button[kind="primary"] {
+            background: transparent !important;
+            color: #0066FF !important;
+            border: none !important;
+            border-bottom: 3px solid #0066FF !important;
+            font-weight: 900 !important;
+        }
+        .st-key-gnb_native_tab_home button[kind="primary"]:hover,
+        .st-key-gnb_native_tab_upload button[kind="primary"]:hover,
+        .st-key-gnb_native_tab_vision button[kind="primary"]:hover {
+            background: rgba(0, 102, 255, 0.06) !important;
+            color: #0052CC !important;
+            border: none !important;
+            border-bottom: 3px solid #0052CC !important;
+            transform: none !important;
         }
 
         @media (max-width: 1024px) {
@@ -897,8 +955,8 @@ def get_mogam_global_css() -> str:
 
 def inject_portal_click_bridge() -> None:
     """
-    상단 헤더 탭(AI 견적감독관 홈 · 견적올리기 · 이미지로 견적받기) 및 메인 카드(`[data-nav-btn="..."]`)를
-    클릭했을 때 해당 기능의 Streamlit 네이티브 버튼을 즉시 자동 트리거하는 JavaScript 브릿지입니다.
+    메인 화면의 HTML 카드(`[data-nav-btn="..."]`)를 클릭했을 때
+    해당 기능의 Streamlit 네이티브 버튼을 즉시 자동 트리거하는 JavaScript 브릿지입니다.
     """
     js_code = """
     <script>
@@ -906,31 +964,6 @@ def inject_portal_click_bridge() -> None:
         try {
             const pDoc = window.parent.document;
             if (!pDoc) return;
-
-            function hideInternalGnbTriggers() {
-                const btns = Array.from(pDoc.querySelectorAll('button'));
-                btns.forEach(b => {
-                    const txt = (b.textContent || b.innerText || '').trim();
-                    if (txt.startsWith('__GNB_NAV_')) {
-                        const row = b.closest('[data-testid="stHorizontalBlock"]') || b.parentElement;
-                        if (row) {
-                            row.style.position = 'fixed';
-                            row.style.left = '-9999px';
-                            row.style.top = '-9999px';
-                            row.style.width = '1px';
-                            row.style.height = '1px';
-                            row.style.overflow = 'hidden';
-                            row.style.opacity = '0';
-                            row.style.pointerEvents = 'none';
-                            row.style.margin = '0';
-                            row.style.padding = '0';
-                        }
-                    }
-                });
-            }
-            hideInternalGnbTriggers();
-            setTimeout(hideInternalGnbTriggers, 150);
-
             if (pDoc._niceNavHandler) {
                 pDoc.removeEventListener('click', pDoc._niceNavHandler, true);
             }
@@ -950,15 +983,6 @@ def inject_portal_click_bridge() -> None:
                     e.preventDefault();
                     e.stopPropagation();
                     matchedBtn.click();
-                    return;
-                }
-
-                const authSec = pDoc.getElementById('nice-auth-section');
-                if (authSec) {
-                    e.preventDefault();
-                    authSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    const emailInput = pDoc.querySelector('input[aria-label*="이메일 아이디"]');
-                    if (emailInput) emailInput.focus();
                 }
             };
             pDoc.addEventListener('click', pDoc._niceNavHandler, true);
@@ -968,7 +992,7 @@ def inject_portal_click_bridge() -> None:
     })();
     </script>
     """
-    components.html(js_code, height=0, width=0)
+    components.html(js_code, height=1)
 
 
 def render_top_portal_header(
@@ -977,9 +1001,10 @@ def render_top_portal_header(
     active_section: str = "audit",
 ) -> None:
     """
-    심플하고 정돈된 상단 헤더:
-    - 상단 3대 핵심 탭([AI 견적감독관 홈], [견적올리기 (적정성 진단)], [이미지로 견적받기 (비전 AI)]) 클릭 시 어느 페이지에서나 해당 페이지로 즉시 이동합니다.
-    - 메인 홈 첫 페이지(`HOME`)에서는 불필요한 다중 탭 바를 숨기고, 세부 기능 페이지(`curr_page != "HOME"`)로 넘어갔을 때만 단계 이동 탭 바를 표시합니다.
+    100% Streamlit 네이티브 버튼으로 구현된 상단 글로벌 헤더 바:
+    - 상단 우측 3대 탭([AI 견적감독관 홈], [견적올리기 (적정성 진단)], [이미지로 견적받기 (비전 AI)])과
+      좌측 로고([CHEIL 지키미 · AI 견적감독관])가 모두 실제 Streamlit 네이티브 버튼(`st.button`)으로 동작하여
+      어느 브라우저/환경에서든 클릭 즉시 100% 해당 페이지로 이동합니다.
     """
     is_authed = bool(user and user.get("status") == "approved")
     curr_page = st.session_state.get("active_feature_page", "HOME")
@@ -987,61 +1012,64 @@ def render_top_portal_header(
     if is_authed:
         u_name = user.get("name", "정회원")
         u_dept = user.get("department", "제일기획")
-        status_pill = f'<span style="background:#ECFDF5; color:#059669; border:1px solid #A7F3D0; padding:6px 14px; border-radius:999px; font-size:13px; font-weight:800;">● {u_name} ({u_dept}) 로그인됨</span>'
+        status_pill = f'<div style="text-align:right;"><span style="display:inline-block; background:#ECFDF5; color:#059669; border:1px solid #A7F3D0; padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:800;">● {u_name} ({u_dept}) 로그인됨</span></div>'
     else:
-        status_pill = '<a href="#nice-auth-section" style="background:#E8F1FF; color:#0066FF !important; border:1px solid #BFDBFE; padding:6px 14px; border-radius:999px; font-size:13px; font-weight:800; text-decoration:none;">🔒 로그인 필수</a>'
+        status_pill = '<div style="text-align:right;"><a href="#nice-auth-section" style="display:inline-block; background:#E8F1FF; color:#0066FF !important; border:1px solid #BFDBFE; padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:800; text-decoration:none;">🔒 로그인 필수</a></div>'
 
-    c_home = "nice-nav-item active" if curr_page == "HOME" else "nice-nav-item"
-    c_est = "nice-nav-item active" if curr_page.startswith(("AX_", "AUDIT_")) else "nice-nav-item"
-    c_img = "nice-nav-item active" if curr_page.startswith("VISION_") else "nice-nav-item"
+    is_home = curr_page == "HOME"
+    is_est = curr_page.startswith(("AX_", "AUDIT_"))
+    is_img = curr_page.startswith("VISION_")
 
-    html = f"""
-    <header class="nice-header-wrap" style="padding: 16px 28px; margin-bottom: 20px;">
-        <div class="nice-gnb-row">
-            <div class="nice-logo-box" data-nav-btn="__GNB_NAV_HOME__" title="클릭 시 메인 홈 페이지로 이동">
-                <span class="nice-logo-badge">CHEIL</span>
-                <span class="nice-logo-text">지키미</span>
-                <span class="nice-logo-sub">AI 견적감독관 홈</span>
-            </div>
-            <nav class="nice-nav-menu" aria-label="3대 핵심 서비스 메뉴">
-                <span class="{c_home}" data-nav-btn="__GNB_NAV_HOME__" title="메인 홈 페이지로 이동">AI 견적감독관 홈</span>
-                <span class="{c_est}" data-nav-btn="__GNB_NAV_UPLOAD__" title="견적올리기 (적정성 진단) 페이지로 이동">견적올리기 (적정성 진단)</span>
-                <span class="{c_img}" data-nav-btn="__GNB_NAV_VISION__" title="이미지로 견적받기 (비전 AI) 페이지로 이동">이미지로 견적받기 (비전 AI)</span>
-            </nav>
-            <div class="nice-menu-right">
-                {status_pill}
-            </div>
-        </div>
-    </header>
-    """
-    st.markdown(clean_html(html), unsafe_allow_html=True)
-
-    # 어느 페이지에 있든 상단 3개 탭 클릭을 100% 처리하는 전용 트리거 버튼 (화면에는 보이지 않도록 오프스크린 처리)
-    t_c1, t_c2, t_c3 = st.columns(3)
-    with t_c1:
-        if st.button("__GNB_NAV_HOME__", key="gnb_trig_home"):
-            st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
-            navigate_to_feature("HOME", auto_load_mock=False)
-    with t_c2:
-        if st.button("__GNB_NAV_UPLOAD__", key="gnb_trig_upload"):
-            if is_authed:
-                navigate_to_feature("AX_UPLOAD", auto_load_mock=False)
-            else:
-                st.session_state["post_login_target_page"] = "AX_UPLOAD"
+    with st.container(border=True, key="nice_top_gnb_card"):
+        col_brand, col_tab_home, col_tab_est, col_tab_img, col_status = st.columns(
+            [1.35, 0.9, 1.15, 1.2, 1.05],
+            vertical_alignment="center",
+        )
+        with col_brand:
+            if st.button("🟦 CHEIL 지키미 · AI 견적감독관", key="gnb_native_logo_btn", use_container_width=True):
                 st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
-                st.session_state["login_required_notice"] = "🔒 [견적올리기 (적정성 진단)] 페이지로 이동하려면 먼저 로그인해 주세요. 로그인 즉시 해당 페이지로 이동합니다."
-                st.rerun()
-    with t_c3:
-        if st.button("__GNB_NAV_VISION__", key="gnb_trig_vision"):
-            if is_authed:
-                st.session_state["v_img_mode_trigger_upload"] = True
-                navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
-            else:
-                st.session_state["post_login_target_page"] = "VISION_ESTIMATOR"
-                st.session_state["v_img_mode_trigger_upload"] = True
+                navigate_to_feature("HOME", auto_load_mock=False)
+        with col_tab_home:
+            if st.button(
+                "AI 견적감독관 홈",
+                key="gnb_native_tab_home",
+                type="primary" if is_home else "secondary",
+                use_container_width=True,
+            ):
                 st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
-                st.session_state["login_required_notice"] = "🔒 [이미지로 견적받기 (비전 AI)] 페이지로 이동하려면 먼저 로그인해 주세요. 로그인 즉시 해당 페이지로 이동합니다."
-                st.rerun()
+                navigate_to_feature("HOME", auto_load_mock=False)
+        with col_tab_est:
+            if st.button(
+                "견적올리기 (적정성 진단)",
+                key="gnb_native_tab_upload",
+                type="primary" if is_est else "secondary",
+                use_container_width=True,
+            ):
+                if is_authed:
+                    navigate_to_feature("AX_UPLOAD", auto_load_mock=False)
+                else:
+                    st.session_state["post_login_target_page"] = "AX_UPLOAD"
+                    st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
+                    st.session_state["login_required_notice"] = "🔒 [견적올리기 (적정성 진단)] 페이지로 이동하려면 먼저 로그인해 주세요. 로그인 즉시 해당 페이지로 이동합니다."
+                    st.rerun()
+        with col_tab_img:
+            if st.button(
+                "이미지로 견적받기 (비전 AI)",
+                key="gnb_native_tab_vision",
+                type="primary" if is_img else "secondary",
+                use_container_width=True,
+            ):
+                if is_authed:
+                    st.session_state["v_img_mode_trigger_upload"] = True
+                    navigate_to_feature("VISION_ESTIMATOR", auto_load_mock=False)
+                else:
+                    st.session_state["post_login_target_page"] = "VISION_ESTIMATOR"
+                    st.session_state["v_img_mode_trigger_upload"] = True
+                    st.session_state["unauth_view_mode"] = "MAIN_3_ONLY"
+                    st.session_state["login_required_notice"] = "🔒 [이미지로 견적받기 (비전 AI)] 페이지로 이동하려면 먼저 로그인해 주세요. 로그인 즉시 해당 페이지로 이동합니다."
+                    st.rerun()
+        with col_status:
+            st.markdown(clean_html(status_pill), unsafe_allow_html=True)
 
     inject_portal_click_bridge()
 
