@@ -1012,7 +1012,10 @@ def get_mogam_global_css() -> str:
         }
         .st-key-ax_p2_btn_cmp_baseline button,
         .st-key-ax_p2_btn_cmp_same button,
-        .st-key-ax_p2_btn_cmp_public button {
+        .st-key-ax_p2_btn_cmp_public button,
+        .st-key-vis_p3_btn_mode_1 button,
+        .st-key-vis_p3_btn_mode_2 button,
+        .st-key-vis_p3_btn_mode_3 button {
             height: 52px !important;
             min-height: 52px !important;
             max-height: 52px !important;
